@@ -371,6 +371,14 @@ ForegeAI/
 | **Runtimes** | Python 3.11+, Node.js 18+ | Primary backend and frontend environments |
 
 ---
+---
+
+## Contributors
+
+- **Sudhanshu Naik** ([@Sudhanshunaik](https://github.com/Sudhanshunaik))
+- **Arjit Pai** — Collaborator & Developer
+
+---
 
 ## License
 

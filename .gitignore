@@ -55,6 +55,9 @@ run_datagen_sonnet.sh
 source-data/*
 run_datagen_megascience_glm4-6.sh
 data/*
+# ForgeAI Studio dual-mode data layer (apps/studio/src/data/) — un-ignore past bare `data/` and `data/*` rules.
+!apps/studio/src/data/
+!apps/studio/src/data/**
 MagicMock/
 # No trailing slash: also matches node_modules SYMLINKS (worktrees often
 # symlink node_modules to the main checkout; the dir-only pattern let one

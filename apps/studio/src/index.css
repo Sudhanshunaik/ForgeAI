@@ -1,0 +1,104 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* Luminous Porcelain Dark — ChatGPT Dots × Meta Muse Palette (>= 4.5:1 contrast) */
+  --color-obsidian-0: #0c0b0d;
+  --color-obsidian-1: #121013;
+  --color-obsidian-2: #19171b;
+  --color-obsidian-3: #242126;
+  --color-hairline: rgba(255, 245, 236, 0.08);
+  --color-hairline-strong: rgba(255, 245, 236, 0.15);
+
+  --color-ink-primary: #faf6f0;
+  --color-ink-secondary: #b5ada6;
+  --color-ink-tertiary: #8f8780;
+
+  --color-porcelain: #f8f3eb;
+  --color-apricot: #ef9a63;
+  --color-apricot-hover: #f5ab7a;
+  --color-forge-amber: #ef9a63;
+  --color-forge-cyan: #7dd3fc;
+  --color-forge-emerald: #6ee7b7;
+  --color-forge-crimson: #f87171;
+  --color-forge-violet: #c4b5fd;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    background-color: var(--color-obsidian-0);
+    color: var(--color-ink-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-padding-top: 48px;
+    scroll-padding-bottom: 96px;
+  }
+
+  button,
+  a,
+  [role="tab"],
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+/* Soft diffused Meta Muse warm cashmere-apricot atmospheric halo behind the preview stage */
+.muse-stage-glow {
+  background:
+    radial-gradient(
+      ellipse 56% 48% at 50% 48%,
+      rgba(239, 154, 99, 0.2) 0%,
+      rgba(204, 138, 106, 0.08) 42%,
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 42% 36% at 50% 54%,
+      rgba(248, 236, 224, 0.045) 0%,
+      transparent 65%
+    ),
+    var(--color-obsidian-1);
+}
+
+.studio-focus {
+  outline: none;
+}
+
+.studio-focus:focus-visible {
+  box-shadow:
+    0 0 0 2px #0c0b0d,
+    0 0 0 3.5px rgba(248, 243, 235, 0.72);
+}
+
+/* Whisper-thin warm porcelain scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 245, 236, 0.12) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 245, 236, 0.12);
+  border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(255, 245, 236, 0.24);
+}

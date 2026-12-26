@@ -549,3 +549,22 @@ class _PluginProvidersPutBody(BaseModel):
 class _PluginVisibilityBody(BaseModel):
     hidden: bool
 
+
+class ForgeDecisionRecallBody(BaseModel):
+    project: Optional[str] = None
+    query: str
+    limit: int = 5
+
+
+class ForgeDecisionStatusUpdateBody(BaseModel):
+    project: Optional[str] = None
+    status: Literal["PENDING", "APPROVED", "REQUESTED_CHANGES"]
+    notes: Optional[str] = None
+
+
+class ForgeGateReviewBody(BaseModel):
+    project: Optional[str] = None
+    action: Literal["approve", "request_changes"]
+    feedback: str = ""
+    decision_ids: List[str] = []
+

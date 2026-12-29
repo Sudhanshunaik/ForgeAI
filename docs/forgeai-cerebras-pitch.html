@@ -1,0 +1,1692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ForgeAI × Cerebras — Visual Pitch Deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg-canvas: #040508;
+    --bg-slide: #080A10;
+    --bg-card: rgba(255, 255, 255, 0.032);
+    --border-subtle: rgba(255, 255, 255, 0.085);
+    --border-accent: rgba(255, 107, 53, 0.45);
+    --text-primary: #F8FAFC;
+    --text-secondary: #9CA8BC;
+    --text-muted: #647084;
+    --cerebras: #FF6B35;
+    --cerebras-light: #FF9A52;
+    --frontier: #38BDF8;
+    --emerald: #10B981;
+    --violet: #A78BFA;
+    --danger: #F43F5E;
+    --grad-fire: linear-gradient(135deg, #FF512F 0%, #FF9B42 100%);
+    --grad-cool: linear-gradient(135deg, #38BDF8 0%, #818CF8 100%);
+    --grad-green: linear-gradient(135deg, #10B981 0%, #34D399 100%);
+    --font-heading: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+    --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .progress-bar {
+    position: fixed; top: 0; left: 0; height: 3px; width: 8.33%;
+    background: var(--grad-cool);
+    transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), background 0.4s ease;
+    z-index: 1200;
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.65);
+  }
+  .progress-bar.cerebras-act {
+    background: var(--grad-fire);
+    box-shadow: 0 0 16px rgba(255, 107, 53, 0.7);
+  }
+
+  .top-toolbar {
+    position: fixed; top: 14px; right: 20px;
+    display: flex; gap: 8px; z-index: 1100;
+  }
+  .tool-btn {
+    background: rgba(12, 15, 24, 0.82);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+    padding: 5px 11px; border-radius: 999px;
+    font-size: 11.5px; font-family: var(--font-mono);
+    cursor: pointer; transition: all 0.2s ease;
+  }
+  .tool-btn:hover, .tool-btn.active {
+    color: #fff; border-color: var(--border-accent);
+    background: rgba(255, 107, 53, 0.16);
+  }
+
+  /* 16:9 Stage */
+  .slide-deck {
+    position: relative; width: 100vw; height: 100vh;
+    overflow: hidden; background: var(--bg-slide);
+  }
+  @media (min-width: 900px) {
+    .slide-deck {
+      width: min(100vw, calc(100vh * 16 / 9));
+      height: min(100vh, calc(100vw * 9 / 16));
+      position: absolute; inset: 0; margin: auto;
+      border-radius: 12px;
+      box-shadow: 0 30px 100px rgba(0, 0, 0, 0.82), 0 0 0 1px rgba(255, 255, 255, 0.06);
+    }
+  }
+  .slide-deck::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+    background-image:
+      radial-gradient(circle at 14% 12%, rgba(56, 189, 248, 0.09) 0%, transparent 38%),
+      radial-gradient(circle at 86% 86%, rgba(255, 107, 53, 0.09) 0%, transparent 40%),
+      linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+  }
+
+  .slide {
+    position: absolute; inset: 0;
+    padding: clamp(22px, 2.8vw, 38px) clamp(26px, 3.8vw, 52px) clamp(58px, 6.2vh, 70px);
+    display: flex; flex-direction: column;
+    opacity: 0; visibility: hidden; transform: translateY(10px);
+    transition: opacity 0.35s ease, transform 0.35s ease, visibility 0.35s;
+    z-index: 1; overflow: hidden;
+  }
+  .slide.active { opacity: 1; visibility: visible; transform: translateY(0); z-index: 2; }
+
+  .slide-header {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    gap: 16px; margin-bottom: clamp(12px, 1.7vh, 18px); flex-shrink: 0; flex-wrap: wrap;
+  }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--cerebras-light);
+    background: rgba(255, 107, 53, 0.11);
+    border: 1px solid rgba(255, 107, 53, 0.28);
+    padding: 4px 10px; border-radius: 999px; margin-bottom: 8px;
+  }
+  .eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--cerebras); box-shadow: 0 0 8px var(--cerebras); }
+  .eyebrow.forge {
+    color: #7DD3FC;
+    background: rgba(56, 189, 248, 0.12);
+    border-color: rgba(56, 189, 248, 0.32);
+  }
+  .eyebrow.forge .dot { background: var(--frontier); box-shadow: 0 0 8px var(--frontier); }
+
+  h1, h2, h3 { font-family: var(--font-heading); letter-spacing: -0.028em; }
+  .slide-h2 { font-size: clamp(24px, 2.85vw, 38px); line-height: 1.08; font-weight: 700; }
+  .grad-fire { background: var(--grad-fire); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .grad-cool { background: var(--grad-cool); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .grad-green { background: var(--grad-green); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+  .slide-body {
+    width: 100%; flex: 1; min-height: 0;
+    display: flex; flex-direction: column; justify-content: center;
+    gap: clamp(12px, 1.5vh, 18px);
+  }
+
+  /* Grids */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(14px, 1.6vw, 22px); width: 100%; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(12px, 1.5vw, 20px); width: 100%; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(10px, 1.3vw, 16px); width: 100%; }
+
+  /* Glass Panels */
+  .panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    padding: clamp(14px, 1.5vw, 20px);
+    display: flex; flex-direction: column; justify-content: space-between;
+    position: relative; overflow: hidden;
+  }
+  .panel-fire { border-color: rgba(255, 107, 53, 0.36); background: linear-gradient(180deg, rgba(255, 107, 53, 0.085), rgba(255, 255, 255, 0.02)); }
+  .panel-cool { border-color: rgba(56, 189, 248, 0.36); background: linear-gradient(180deg, rgba(56, 189, 248, 0.08), rgba(255, 255, 255, 0.02)); }
+  .panel-green { border-color: rgba(16, 185, 129, 0.36); background: linear-gradient(180deg, rgba(16, 185, 129, 0.08), rgba(255, 255, 255, 0.02)); }
+  .panel-violet { border-color: rgba(167, 139, 250, 0.36); background: linear-gradient(180deg, rgba(167, 139, 250, 0.08), rgba(255, 255, 255, 0.02)); }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: var(--font-mono); font-size: 10.5px; font-weight: 600;
+    padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+  }
+  .pill-fire { background: rgba(255, 107, 53, 0.18); color: #FFA270; border: 1px solid rgba(255, 107, 53, 0.38); }
+  .pill-cool { background: rgba(56, 189, 248, 0.16); color: #7DD3FC; border: 1px solid rgba(56, 189, 248, 0.36); }
+  .pill-green { background: rgba(16, 185, 129, 0.16); color: #6EE7B7; border: 1px solid rgba(16, 185, 129, 0.36); }
+  .pill-violet { background: rgba(167, 139, 250, 0.16); color: #DDD6FE; border: 1px solid rgba(167, 139, 250, 0.36); }
+  .pill-danger { background: rgba(244, 63, 94, 0.16); color: #FDA4AF; border: 1px solid rgba(244, 63, 94, 0.35); }
+
+  .big-num { font-family: var(--font-heading); font-size: clamp(28px, 3.4vw, 46px); font-weight: 700; line-height: 1; }
+  .kpi-label { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-secondary); letter-spacing: 0.04em; text-transform: uppercase; margin-top: 5px; }
+  .card-h { font-family: var(--font-heading); font-size: clamp(15px, 1.4vw, 18px); font-weight: 700; color: var(--text-primary); }
+  .card-sub { font-size: clamp(11.5px, 1.02vw, 13px); color: var(--text-secondary); }
+
+  /* Hero Split */
+  .hero-split {
+    display: grid; grid-template-columns: 1.05fr 0.95fr;
+    gap: 24px; align-items: center; height: 100%; width: 100%;
+  }
+  .hero-h1 { font-size: clamp(38px, 4.9vw, 66px); line-height: 1.02; font-weight: 700; margin-bottom: 16px; }
+  .hero-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 22px; }
+  .hero-kpi {
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px; padding: 14px 12px;
+  }
+
+  /* Switchboard (Slide 7) */
+  .filter-bar { display: flex; gap: 7px; flex-wrap: wrap; }
+  .filter-pill {
+    background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-subtle);
+    color: var(--text-secondary); padding: 5px 12px; border-radius: 999px;
+    font-size: 11.5px; font-family: var(--font-mono); cursor: pointer; transition: all 0.2s ease;
+  }
+  .filter-pill:hover { border-color: rgba(255, 255, 255, 0.3); color: #fff; }
+  .filter-pill.active { background: rgba(255, 107, 53, 0.22); border-color: var(--cerebras); color: #fff; }
+
+  .switchboard { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; width: 100%; }
+  .node-card {
+    background: rgba(255, 255, 255, 0.032);
+    border: 1px solid var(--border-subtle);
+    border-radius: 11px; padding: 11px 13px;
+    display: flex; flex-direction: column; gap: 6px;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .node-card:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.22); }
+  .node-card.dimmed { opacity: 0.13; transform: scale(0.96); }
+  .node-card.tier-cerebras { border-top: 2.5px solid var(--cerebras); }
+  .node-card.tier-hybrid { border-top: 2.5px solid var(--violet); }
+  .node-card.tier-vision { border-top: 2.5px solid var(--frontier); }
+  .node-card.span-2 {
+    grid-column: span 2;
+    background: linear-gradient(135deg, rgba(255, 107, 53, 0.11), rgba(16, 185, 129, 0.06));
+    border-color: rgba(255, 107, 53, 0.38);
+  }
+  .node-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .node-name { font-family: var(--font-heading); font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 7px; }
+  .node-icon {
+    width: 24px; height: 24px; border-radius: 7px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 12px; background: rgba(255,255,255,0.06); flex-shrink: 0;
+  }
+  .node-tag { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-secondary); }
+  .speed-meter { height: 4px; width: 100%; background: rgba(255,255,255,0.07); border-radius: 99px; overflow: hidden; margin-top: 2px; }
+  .speed-fill { height: 100%; border-radius: 99px; }
+
+  /* Charts & Toggle */
+  .sim-toggle {
+    display: inline-flex; background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-subtle); border-radius: 999px; padding: 3px; gap: 3px;
+  }
+  .sim-btn {
+    background: transparent; border: none; color: var(--text-secondary);
+    font-family: var(--font-mono); font-size: 11px; padding: 5px 12px;
+    border-radius: 999px; cursor: pointer; transition: all 0.2s ease;
+  }
+  .sim-btn.active { background: var(--grad-fire); color: #fff; font-weight: 600; }
+  .chart-wrap { position: relative; width: 100%; flex: 1; min-height: 260px; }
+
+  .guardrail-chip {
+    background: rgba(255,255,255,0.032); border: 1px solid var(--border-subtle);
+    border-radius: 12px; padding: 13px 14px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+
+  /* Animations */
+  @keyframes pulseGlow { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+  @keyframes dashFlow { to { stroke-dashoffset: -36; } }
+  .flow-fast { stroke-dasharray: 8 10; animation: dashFlow 0.72s linear infinite; }
+  .flow-med { stroke-dasharray: 6 12; animation: dashFlow 1.75s linear infinite; }
+  .pulse-tile { animation: pulseGlow 2.4s ease-in-out infinite; }
+
+  .slide.active .stagger > * { animation: fadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .slide.active .stagger > *:nth-child(1) { animation-delay: 0.04s; }
+  .slide.active .stagger > *:nth-child(2) { animation-delay: 0.1s; }
+  .slide.active .stagger > *:nth-child(3) { animation-delay: 0.16s; }
+  .slide.active .stagger > *:nth-child(4) { animation-delay: 0.22s; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Navigation */
+  .nav-controls {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 11px; padding: 6px 14px;
+    background: rgba(10, 13, 21, 0.86); backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 999px; z-index: 1100;
+  }
+  .nav-btn {
+    background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #fff; width: 30px; height: 30px; border-radius: 50%;
+    cursor: pointer; font-size: 13px; display: inline-flex; align-items: center; justify-content: center;
+    transition: all 0.2s ease;
+  }
+  .nav-btn:hover { background: rgba(255, 107, 53, 0.28); border-color: var(--cerebras); }
+  .nav-dots { display: flex; gap: 5px; align-items: center; }
+  .nav-dot { width: 6.5px; height: 6.5px; border-radius: 999px; background: rgba(255,255,255,0.22); border: none; cursor: pointer; transition: all 0.25s ease; }
+  .nav-dot.forge-dot.active { width: 20px; background: var(--grad-cool); }
+  .nav-dot.cerebras-dot.active { width: 20px; background: var(--grad-fire); }
+  .nav-sep { width: 1px; height: 12px; background: rgba(255,255,255,0.18); margin: 0 3px; }
+  .slide-counter { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-secondary); min-width: 46px; text-align: center; }
+
+  /* Speaker Notes Drawer */
+  .notes-drawer {
+    position: fixed; bottom: 62px; left: 50%; transform: translateX(-50%) translateY(16px);
+    width: min(820px, 92vw); background: rgba(10, 13, 22, 0.96); backdrop-filter: blur(14px);
+    border: 1px solid var(--border-accent); border-radius: 14px; padding: 15px 18px;
+    z-index: 1150; opacity: 0; visibility: hidden; transition: all 0.25s ease;
+    box-shadow: 0 20px 55px rgba(0,0,0,0.75);
+  }
+  .notes-drawer.open { opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0); }
+  .notes-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-family: var(--font-mono); font-size: 11px; color: var(--cerebras-light); text-transform: uppercase; }
+  .notes-body { font-size: 13px; color: var(--text-secondary); line-height: 1.55; }
+
+  /* Overview Modal (4x3 grid for 12 slides) */
+  .overview-modal {
+    position: fixed; inset: 0; background: rgba(4, 5, 9, 0.94); backdrop-filter: blur(14px);
+    z-index: 1300; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 32px; opacity: 0; visibility: hidden; transition: all 0.25s ease;
+  }
+  .overview-modal.open { opacity: 1; visibility: visible; }
+  .overview-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; width: min(1060px, 94vw); margin-top: 18px; }
+  .overview-item {
+    background: rgba(255,255,255,0.04); border: 1px solid var(--border-subtle);
+    border-radius: 11px; padding: 13px 14px; cursor: pointer; transition: all 0.2s ease; text-align: left;
+  }
+  .overview-item:hover, .overview-item.current { border-color: var(--cerebras); background: rgba(255, 107, 53, 0.14); transform: translateY(-2px); }
+  .overview-item.part-forge:hover, .overview-item.part-forge.current { border-color: var(--frontier); background: rgba(56, 189, 248, 0.14); }
+  .overview-num { font-family: var(--font-mono); font-size: 10px; color: var(--cerebras-light); margin-bottom: 4px; }
+  .overview-item.part-forge .overview-num { color: #7DD3FC; }
+  .overview-title { font-family: var(--font-heading); font-size: 13.5px; font-weight: 700; color: #fff; }
+
+  .footnote { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); }
+
+  body.export-mode .top-toolbar,
+  body.export-mode .nav-controls,
+  body.export-mode .progress-bar { display: none !important; }
+  body.export-mode .slide-deck { width: 100vw !important; height: 100vh !important; border-radius: 0 !important; box-shadow: none !important; }
+  body.export-mode .slide { transition: none !important; padding-bottom: clamp(24px, 3vw, 40px) !important; }
+  body.export-mode *, body.export-mode .slide.active .stagger > * { animation: none !important; transition: none !important; }
+  body.export-mode .slide.active .stagger > * { opacity: 1 !important; transform: none !important; }
+
+  @media (max-width: 899px) {
+    .slide { overflow-y: auto; padding-bottom: 84px; }
+    .hero-split, .grid-2, .grid-3, .grid-4, .switchboard, .overview-grid { grid-template-columns: 1fr; }
+    .node-card.span-2 { grid-column: span 1; }
+  }
+</style>
+</head>
+<body>
+
+<div class="progress-bar" id="progressBar"></div>
+
+<div class="top-toolbar interactive-zone">
+  <button class="tool-btn" id="notesBtn" onclick="toggleNotes()">Notes [N]</button>
+  <button class="tool-btn" id="gridBtn" onclick="toggleOverview()">Grid [G]</button>
+  <button class="tool-btn" onclick="toggleFullscreen()">Full [F]</button>
+</div>
+
+<div class="slide-deck" id="slideDeck">
+
+  <!-- ==================== SLIDE 1 (PART 1): MEET FORGEAI ==================== -->
+  <section class="slide active" data-part="forge" data-title="Meet ForgeAI" data-notes="Start by introducing ForgeAI clearly: instead of one overloaded coding chatbot, ForgeAI is a structured 13-agent autonomous engineering department. The human speaks only to one Engineering Manager, who translates goals to a Tech Lead coordinating 11 specialized agents (Architect, Backend, Frontend, DB, Reviewer, Security, QA, DevOps, Docs, Performance, Researcher) across isolated Git worktrees.">
+    <div class="hero-split">
+      <div class="stagger">
+        <div class="eyebrow forge"><span class="dot"></span> Part 1 · Meet ForgeAI</div>
+        <h1 class="hero-h1">
+          One Developer.<br>
+          <span class="grad-cool">A Full AI</span><br>
+          Engineering Team.
+        </h1>
+        <p style="font-size:clamp(14px,1.4vw,17.5px);color:var(--text-secondary);max-width:480px;line-height:1.45;">
+          Replace one chaotic AI assistant with <strong style="color:#fff;">13 specialized agents</strong>, isolated Git worktrees, and human-gated releases.
+        </p>
+
+        <div class="hero-kpis">
+          <div class="hero-kpi">
+            <div class="big-num grad-cool">13</div>
+            <div class="kpi-label">Specialist Agents</div>
+          </div>
+          <div class="hero-kpi">
+            <div class="big-num grad-green">5</div>
+            <div class="kpi-label">Human Gates</div>
+          </div>
+          <div class="hero-kpi">
+            <div class="big-num" style="color:#DDD6FE;">1</div>
+            <div class="kpi-label">Manager Contact</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Visual Org Constellation SVG -->
+      <div style="display:flex;justify-content:center;align-items:center;">
+        <svg viewBox="0 0 460 420" width="100%" style="max-width:455px;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ForgeAI 13-Agent Organizational Constellation">
+          <defs>
+            <radialGradient id="forgeHalo" cx="50%" cy="54%" r="48%">
+              <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.22"/>
+              <stop offset="70%" stop-color="#818CF8" stop-opacity="0.05"/>
+              <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+
+          <circle cx="230" cy="232" r="190" fill="url(#forgeHalo)"/>
+          <!-- Outer Specialist Orbit Ring -->
+          <circle cx="230" cy="252" r="144" fill="none" stroke="rgba(56,189,248,0.22)" stroke-width="1.4" stroke-dasharray="5 5"/>
+
+          <!-- Hierarchy Connector Lines -->
+          <line x1="230" y1="48" x2="230" y2="108" stroke="#38BDF8" stroke-width="2.4" class="flow-med"/>
+          <line x1="230" y1="146" x2="230" y2="216" stroke="#A78BFA" stroke-width="2.4" class="flow-med"/>
+
+          <!-- Spokes from Tech Lead (230,252) to outer specialists -->
+          <g stroke="rgba(56,189,248,0.34)" stroke-width="1.3">
+            <line x1="230" y1="252" x2="108" y2="178"/>
+            <line x1="230" y1="252" x2="352" y2="178"/>
+            <line x1="230" y1="252" x2="86" y2="256"/>
+            <line x1="230" y1="252" x2="374" y2="256"/>
+            <line x1="230" y1="252" x2="112" y2="332"/>
+            <line x1="230" y1="252" x2="348" y2="332"/>
+            <line x1="230" y1="252" x2="180" y2="384"/>
+            <line x1="230" y1="252" x2="280" y2="384"/>
+          </g>
+
+          <!-- Top: Human Stakeholder -->
+          <rect x="155" y="10" width="150" height="38" rx="19" fill="#0E1525" stroke="#38BDF8" stroke-width="1.8"/>
+          <text x="230" y="34" text-anchor="middle" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="13.5" font-weight="700">👤 Human Lead</text>
+
+          <!-- Tier 1: Engineering Manager -->
+          <rect x="130" y="106" width="200" height="42" rx="11" fill="rgba(56,189,248,0.18)" stroke="#38BDF8" stroke-width="1.8"/>
+          <text x="230" y="125" text-anchor="middle" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="700">👔 Engineering Manager</text>
+          <text x="230" y="140" text-anchor="middle" fill="#BAE6FD" font-family="JetBrains Mono, monospace" font-size="9">Sole Contact · 5 Gates</text>
+
+          <!-- Center Hub: Tech Lead -->
+          <circle cx="230" cy="252" r="42" fill="#0E1322" stroke="#A78BFA" stroke-width="2.2"/>
+          <text x="230" y="248" text-anchor="middle" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="700">🧠 Tech Lead</text>
+          <text x="230" y="264" text-anchor="middle" fill="#DDD6FE" font-family="JetBrains Mono, monospace" font-size="9">Swarm Hub</text>
+
+          <!-- Orbiting Specialist Pills -->
+          <g font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">
+            <rect x="40" y="164" width="98" height="28" rx="14" fill="#0D121E" stroke="#38BDF8"/>
+            <text x="89" y="182" text-anchor="middle" fill="#E0F2FE">🏛️ Architect</text>
+
+            <rect x="322" y="164" width="98" height="28" rx="14" fill="#0D121E" stroke="#10B981"/>
+            <text x="371" y="182" text-anchor="middle" fill="#A7F3D0">🛡️ Reviewer</text>
+
+            <rect x="16" y="242" width="98" height="28" rx="14" fill="#0D121E" stroke="#38BDF8"/>
+            <text x="65" y="260" text-anchor="middle" fill="#E0F2FE">⚙️ Backend</text>
+
+            <rect x="346" y="242" width="98" height="28" rx="14" fill="#0D121E" stroke="#A78BFA"/>
+            <text x="395" y="260" text-anchor="middle" fill="#DDD6FE">🔒 Security</text>
+
+            <rect x="44" y="318" width="100" height="28" rx="14" fill="#0D121E" stroke="#38BDF8"/>
+            <text x="94" y="336" text-anchor="middle" fill="#E0F2FE">🎨 Frontend</text>
+
+            <rect x="316" y="318" width="98" height="28" rx="14" fill="#0D121E" stroke="#10B981"/>
+            <text x="365" y="336" text-anchor="middle" fill="#A7F3D0">🧪 QA Chaos</text>
+
+            <rect x="108" y="370" width="108" height="28" rx="14" fill="#0D121E" stroke="#38BDF8"/>
+            <text x="162" y="388" text-anchor="middle" fill="#E0F2FE">🗄️ DB · 🚀 Ops</text>
+
+            <rect x="242" y="370" width="128" height="28" rx="14" fill="#0D121E" stroke="#64748B"/>
+            <text x="306" y="388" text-anchor="middle" fill="#CBD5E1">📚 Docs·📈·🔍</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 2 (PART 1): HOW FORGEAI WORKS (5 GATES + WORKTREES) ==================== -->
+  <section class="slide" data-part="forge" data-title="How ForgeAI Ships Code" data-notes="Explain ForgeAI's disciplined engineering loop: nothing ships blind. Every project moves through 5 strict Human-in-the-Loop Phase Gates: Gate 0 scope intake, Gate 1 architecture & OpenAPI contracts, Gate 2 DB migration plan, parallel Git worktrees where Backend, Frontend, and DB build simultaneously, Gate 3 multi-viewport visual UI review, Gate 4 adversarial review + security + QA tests, and Gate 5 staging canary release.">
+    <div class="slide-header">
+      <div>
+        <div class="eyebrow forge"><span class="dot"></span> Part 1 · How ForgeAI Works</div>
+        <h2 class="slide-h2">5 Human Gates + <span class="grad-cool">Parallel Git Worktrees</span></h2>
+      </div>
+      <span class="pill pill-green">🛡️ ZERO BLIND MERGES</span>
+    </div>
+
+    <div class="slide-body stagger">
+      <!-- Visual End-to-End Pipeline SVG -->
+      <div class="panel panel-cool" style="flex:1;padding:16px 20px;justify-content:center;">
+        <svg viewBox="0 0 1060 325" width="100%" height="100%" style="max-height:340px;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ForgeAI 5-Gate workflow with parallel Git worktrees">
+          <defs>
+            <marker id="mCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#38BDF8"/></marker>
+            <marker id="mGrn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#10B981"/></marker>
+          </defs>
+
+          <!-- Top Legend Strip -->
+          <text x="16" y="24" fill="#7DD3FC" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">END-TO-END AUTONOMOUS DELIVERY WITH MANDATORY HUMAN CHECKPOINTS</text>
+
+          <!-- Stage 1: Gate 0-1 -->
+          <rect x="16" y="102" width="154" height="122" rx="13" fill="rgba(56,189,248,0.12)" stroke="#38BDF8" stroke-width="1.6"/>
+          <text x="93" y="128" text-anchor="middle" fill="#7DD3FC" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">GATE 0 &amp; 1</text>
+          <text x="93" y="156" text-anchor="middle" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="15.5" font-weight="700">Spec &amp; ADR</text>
+          <text x="93" y="178" text-anchor="middle" fill="#CBD5E1" font-family="JetBrains Mono, monospace" font-size="10">OpenAPI Contract</text>
+          <rect x="41" y="192" width="104" height="22" rx="11" fill="rgba(16,185,129,0.2)" stroke="#10B981"/>
+          <text x="93" y="207" text-anchor="middle" fill="#6EE7B7" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">🛡️ Human Gate</text>
+
+          <!-- Arrow 1 -> 2 -->
+          <line x1="170" y1="163" x2="212" y2="163" stroke="#38BDF8" stroke-width="2.4" class="flow-med" marker-end="url(#mCyan)"/>
+
+          <!-- Stage 2: Gate 2 -->
+          <rect x="218" y="102" width="136" height="122" rx="13" fill="rgba(56,189,248,0.1)" stroke="rgba(56,189,248,0.65)" stroke-width="1.5"/>
+          <text x="286" y="128" text-anchor="middle" fill="#7DD3FC" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">GATE 2</text>
+          <text x="286" y="156" text-anchor="middle" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="15.5" font-weight="700">DB Schema</text>
+          <text x="286" y="178" text-anchor="middle" fill="#CBD5E1" font-family="JetBrains Mono, monospace" font-size="10">SQL + Rollback</text>
+          <rect x="234" y="192" width="104" height="22" rx="11" fill="rgba(16,185,129,0.2)" stroke="#10B981"/>
+          <text x="286" y="207" text-anchor="middle" fill="#6EE7B7" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">🛡️ Human Gate</text>
+
+          <!-- Fan-out to Parallel Worktrees -->
+          <path d="M 354 163 C 384 163, 378 78, 412 78" fill="none" stroke="#38BDF8" stroke-width="2.2" class="flow-fast" marker-end="url(#mCyan)"/>
+          <line x1="354" y1="163" x2="412" y2="163" stroke="#38BDF8" stroke-width="2.2" class="flow-fast" marker-end="url(#mCyan)"/>
+          <path d="M 354 163 C 384 163, 378 248, 412 248" fill="none" stroke="#38BDF8" stroke-width="2.2" class="flow-fast" marker-end="url(#mCyan)"/>
+
+          <!-- Parallel Git Worktrees Box -->
+          <rect x="418" y="38" width="218" height="252" rx="15" fill="rgba(167,139,250,0.08)" stroke="#A78BFA" stroke-width="1.6" stroke-dasharray="6 4"/>
+          <text x="527" y="58" text-anchor="middle" fill="#DDD6FE" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">🌿 PARALLEL GIT WORKTREES</text>
+
+          <rect x="434" y="68" width="186" height="58" rx="10" fill="rgba(9,11,17,0.8)" stroke="#38BDF8"/>
+          <text x="527" y="93" text-anchor="middle" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="14" font-weight="700">⚙️ Backend Branch</text>
+          <text x="527" y="112" text-anchor="middle" fill="#BAE6FD" font-family="JetBrains Mono, monospace" font-size="9.5">APIs · Auth · Unit Tests</text>
+
+          <rect x="434" y="136" width="186" height="64" rx="10" fill="rgba(9,11,17,0.8)" stroke="#38BDF8"/>
+          <text x="527" y="160" text-anchor="middle" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="14" font-weight="700">🎨 Frontend Branch</text>
+          <text x="527" y="177" text-anchor="middle" fill="#BAE6FD" font-family="JetBrains Mono, monospace" font-size="9.5">Gate 3: 3-Viewport Shots</text>
+          <text x="527" y="191" text-anchor="middle" fill="#6EE7B7" font-family="JetBrains Mono, monospace" font-size="9">🛡️ Visual Review Gate</text>
+
+          <rect x="434" y="210" width="186" height="58" rx="10" fill="rgba(9,11,17,0.8)" stroke="#38BDF8"/>
+          <text x="527" y="235" text-anchor="middle" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="14" font-weight="700">🗄️ Data Branch</text>
+          <text x="527" y="254" text-anchor="middle" fill="#BAE6FD" font-family="JetBrains Mono, monospace" font-size="9.5">Migrations · Indexes</text>
+
+          <!-- Fan-in to Gate 4 -->
+          <path d="M 636 96 C 668 96, 662 163, 694 163" fill="none" stroke="#10B981" stroke-width="2.2" class="flow-fast" marker-end="url(#mGrn)"/>
+          <line x1="636" y1="163" x2="694" y2="163" stroke="#10B981" stroke-width="2.2" class="flow-fast" marker-end="url(#mGrn)"/>
+          <path d="M 636 239 C 668 239, 662 163, 694 163" fill="none" stroke="#10B981" stroke-width="2.2" class="flow-fast" marker-end="url(#mGrn)"/>
+
+          <!-- Stage 4: Gate 4 -->
+          <rect x="700" y="90" width="160" height="146" rx="13" fill="rgba(16,185,129,0.12)" stroke="#10B981" stroke-width="1.6"/>
+          <text x="780" y="116" text-anchor="middle" fill="#6EE7B7" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">GATE 4 · AUDIT</text>
+          <text x="780" y="144" text-anchor="middle" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="15.5" font-weight="700">Adversarial QA</text>
+          <text x="780" y="166" text-anchor="middle" fill="#D1FAE5" font-family="JetBrains Mono, monospace" font-size="10">Reviewer · Sec · QA</text>
+          <text x="780" y="184" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="9.5">Failing Proof Tests</text>
+          <rect x="728" y="198" width="104" height="22" rx="11" fill="rgba(16,185,129,0.22)" stroke="#10B981"/>
+          <text x="780" y="213" text-anchor="middle" fill="#6EE7B7" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">🛡️ Merge Gate</text>
+
+          <!-- Arrow 4 -> 5 -->
+          <line x1="860" y1="163" x2="900" y2="163" stroke="#10B981" stroke-width="2.4" class="flow-med" marker-end="url(#mGrn)"/>
+
+          <!-- Stage 5: Gate 5 -->
+          <rect x="906" y="102" width="138" height="122" rx="13" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.25)" stroke-width="1.6"/>
+          <text x="975" y="128" text-anchor="middle" fill="#CBD5E1" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">GATE 5</text>
+          <text x="975" y="156" text-anchor="middle" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="15.5" font-weight="700">🚀 Release</text>
+          <text x="975" y="178" text-anchor="middle" fill="#9CA8BC" font-family="JetBrains Mono, monospace" font-size="10">Canary + Docs</text>
+          <rect x="923" y="192" width="104" height="22" rx="11" fill="rgba(16,185,129,0.22)" stroke="#10B981"/>
+          <text x="975" y="207" text-anchor="middle" fill="#6EE7B7" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">🛡️ Ship Gate</text>
+        </svg>
+      </div>
+
+      <div class="grid-3">
+        <div class="panel" style="flex-direction:row;justify-content:flex-start;align-items:center;gap:14px;padding:12px 18px;">
+          <span style="font-size:24px;">📋</span>
+          <div><div class="card-h" style="font-size:14.5px;">Contract-First</div><div class="card-sub">OpenAPI locks interfaces early</div></div>
+        </div>
+        <div class="panel" style="flex-direction:row;justify-content:flex-start;align-items:center;gap:14px;padding:12px 18px;">
+          <span style="font-size:24px;">🌿</span>
+          <div><div class="card-h" style="font-size:14.5px;">Zero Branch Collisions</div><div class="card-sub">Isolated parallel Git worktrees</div></div>
+        </div>
+        <div class="panel" style="flex-direction:row;justify-content:flex-start;align-items:center;gap:14px;padding:12px 18px;">
+          <span style="font-size:24px;">🔍</span>
+          <div><div class="card-h" style="font-size:14.5px;">Proof Required</div><div class="card-sub">Tests &amp; live browser screenshots</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 3 (PART 1): FORGEAI BUILT-IN SUPERPOWERS (UI MOCKUPS) ==================== -->
+  <section class="slide" data-part="forge" data-title="ForgeAI Core Platform" data-notes="Before transitioning to Cerebras, show the 3 built-in platform pillars ForgeAI already has: (1) Mission Control Web Dashboard (live chat, active worktrees, Gate inspector), (2) Kanban DAG + Auditable Decision Journal ('Why' Engine backed by Hindsight vector memory), and (3) Headroom context-compression proxy + pluggable Hermes model router. That pluggable engine is what makes adding Cerebras chips seamless.">
+    <div class="slide-header">
+      <div>
+        <div class="eyebrow forge"><span class="dot"></span> Part 1 · Core Platform</div>
+        <h2 class="slide-h2">3 Built-In Pillars <span class="grad-cool">Already Powering ForgeAI</span></h2>
+      </div>
+      <span class="pill pill-cool">BUILT ON HERMES GATEWAY</span>
+    </div>
+
+    <div class="slide-body">
+      <div class="grid-3 stagger" style="flex:1;">
+        <!-- Pillar 1: Mission Control UI Wireframe -->
+        <div class="panel panel-cool" style="gap:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="card-h">Mission Control UI</span>
+            <span class="pill pill-cool">LIVE WEB</span>
+          </div>
+          <svg viewBox="0 0 300 185" width="100%" style="flex:1;max-height:280px;" xmlns="http://www.w3.org/2000/svg">
+            <rect x="4" y="4" width="292" height="177" rx="10" fill="#0B0E17" stroke="rgba(56,189,248,0.45)" stroke-width="1.4"/>
+            <!-- Top bar -->
+            <rect x="4" y="4" width="292" height="24" rx="10" fill="rgba(56,189,248,0.12)"/>
+            <circle cx="18" cy="16" r="3.5" fill="#F43F5E"/><circle cx="30" cy="16" r="3.5" fill="#F59E0B"/><circle cx="42" cy="16" r="3.5" fill="#10B981"/>
+            <text x="150" y="19" text-anchor="middle" fill="#BAE6FD" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700">FORGEAI DASHBOARD :1618</text>
+            <!-- 3 panes -->
+            <rect x="12" y="36" width="84" height="136" rx="6" fill="rgba(255,255,255,0.035)" stroke="rgba(255,255,255,0.1)"/>
+            <text x="54" y="52" text-anchor="middle" fill="#7DD3FC" font-family="JetBrains Mono, monospace" font-size="8">MANAGER CHAT</text>
+            <rect x="19" y="62" width="58" height="16" rx="4" fill="rgba(56,189,248,0.2)"/>
+            <rect x="29" y="84" width="60" height="22" rx="4" fill="rgba(255,255,255,0.08)"/>
+            <rect x="19" y="112" width="54" height="16" rx="4" fill="rgba(56,189,248,0.2)"/>
+            <rect x="18" y="148" width="72" height="16" rx="8" fill="rgba(255,255,255,0.06)"/>
+
+            <rect x="104" y="36" width="90" height="136" rx="6" fill="rgba(255,255,255,0.035)" stroke="rgba(255,255,255,0.1)"/>
+            <text x="149" y="52" text-anchor="middle" fill="#DDD6FE" font-family="JetBrains Mono, monospace" font-size="8">WORKTREES</text>
+            <rect x="111" y="64" width="76" height="28" rx="5" fill="rgba(16,185,129,0.16)" stroke="#10B981"/>
+            <text x="149" y="81" text-anchor="middle" fill="#6EE7B7" font-family="JetBrains Mono, monospace" font-size="8">BE · 12/12 ✓</text>
+            <rect x="111" y="99" width="76" height="28" rx="5" fill="rgba(56,189,248,0.14)" stroke="#38BDF8"/>
+            <text x="149" y="116" text-anchor="middle" fill="#BAE6FD" font-family="JetBrains Mono, monospace" font-size="8">FE · Gate 3</text>
+            <rect x="111" y="134" width="76" height="28" rx="5" fill="rgba(167,139,250,0.14)" stroke="#A78BFA"/>
+            <text x="149" y="151" text-anchor="middle" fill="#DDD6FE" font-family="JetBrains Mono, monospace" font-size="8">DB · Merged</text>
+
+            <rect x="202" y="36" width="86" height="136" rx="6" fill="rgba(255,255,255,0.035)" stroke="rgba(255,255,255,0.1)"/>
+            <text x="245" y="52" text-anchor="middle" fill="#6EE7B7" font-family="JetBrains Mono, monospace" font-size="8">GATE REVIEW</text>
+            <rect x="210" y="64" width="70" height="58" rx="5" fill="rgba(56,189,248,0.1)" stroke="rgba(56,189,248,0.35)"/>
+            <text x="245" y="96" text-anchor="middle" fill="#7DD3FC" font-family="JetBrains Mono, monospace" font-size="8">UI Preview</text>
+            <rect x="210" y="132" width="70" height="16" rx="8" fill="#10B981"/>
+            <text x="245" y="143" text-anchor="middle" fill="#04120D" font-family="JetBrains Mono, monospace" font-size="8" font-weight="700">✓ APPROVE</text>
+          </svg>
+          <div class="card-sub">Chat, worktrees &amp; Gate approvals in one view.</div>
+        </div>
+
+        <!-- Pillar 2: Kanban + Why Engine -->
+        <div class="panel panel-green" style="gap:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="card-h">Kanban + "Why" Engine</span>
+            <span class="pill pill-green">AUDITABLE</span>
+          </div>
+          <svg viewBox="0 0 300 185" width="100%" style="flex:1;max-height:280px;" xmlns="http://www.w3.org/2000/svg">
+            <!-- Top Kanban columns -->
+            <rect x="8" y="8" width="86" height="72" rx="8" fill="rgba(255,255,255,0.035)" stroke="rgba(255,255,255,0.12)"/>
+            <text x="51" y="24" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="8.5">TODO</text>
+            <rect x="16" y="32" width="70" height="16" rx="4" fill="rgba(255,255,255,0.08)"/>
+            <rect x="16" y="54" width="70" height="16" rx="4" fill="rgba(255,255,255,0.08)"/>
+
+            <rect x="106" y="8" width="88" height="72" rx="8" fill="rgba(56,189,248,0.09)" stroke="rgba(56,189,248,0.4)"/>
+            <text x="150" y="24" text-anchor="middle" fill="#7DD3FC" font-family="JetBrains Mono, monospace" font-size="8.5">IN PROGRESS</text>
+            <rect x="114" y="32" width="72" height="16" rx="4" fill="rgba(56,189,248,0.28)"/>
+            <rect x="114" y="54" width="72" height="16" rx="4" fill="rgba(167,139,250,0.28)"/>
+
+            <rect x="206" y="8" width="86" height="72" rx="8" fill="rgba(16,185,129,0.1)" stroke="rgba(16,185,129,0.42)"/>
+            <text x="249" y="24" text-anchor="middle" fill="#6EE7B7" font-family="JetBrains Mono, monospace" font-size="8.5">DONE ✓</text>
+            <rect x="214" y="32" width="70" height="16" rx="4" fill="rgba(16,185,129,0.32)"/>
+            <rect x="214" y="54" width="70" height="16" rx="4" fill="rgba(16,185,129,0.32)"/>
+
+            <!-- Bottom Decision Record Card -->
+            <rect x="8" y="94" width="284" height="84" rx="10" fill="rgba(16,185,129,0.1)" stroke="#10B981" stroke-width="1.4"/>
+            <text x="22" y="116" fill="#6EE7B7" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">🧠 DECISION-042 · HINDSIGHT MEMORY</text>
+            <text x="22" y="138" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="700">Auth: JWT Cookie + Refresh Rotation</text>
+            <text x="22" y="158" fill="#A7F3D0" font-family="JetBrains Mono, monospace" font-size="9">Options A / B / C · Searchable 24/7</text>
+          </svg>
+          <div class="card-sub">Every technical choice tracked &amp; explainable on demand.</div>
+        </div>
+
+        <!-- Pillar 3: Pluggable Engine + Headroom (TRANSITION HOOK!) -->
+        <div class="panel panel-fire" style="gap:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="card-h">Pluggable AI Core</span>
+            <span class="pill pill-fire">HARDWARE-READY</span>
+          </div>
+          <svg viewBox="0 0 300 185" width="100%" style="flex:1;max-height:280px;" xmlns="http://www.w3.org/2000/svg">
+            <rect x="16" y="10" width="268" height="44" rx="10" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.18)"/>
+            <text x="150" y="30" text-anchor="middle" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="700">Headroom Proxy (:8787)</text>
+            <text x="150" y="45" text-anchor="middle" fill="#6EE7B7" font-family="JetBrains Mono, monospace" font-size="9">SmartCrusher + CacheAligner</text>
+
+            <line x1="150" y1="54" x2="150" y2="82" stroke="#FF8C4B" stroke-width="2.2" class="flow-fast"/>
+
+            <rect x="16" y="84" width="268" height="36" rx="9" fill="rgba(167,139,250,0.14)" stroke="#A78BFA"/>
+            <text x="150" y="106" text-anchor="middle" fill="#DDD6FE" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">OpenAI-Compatible Model Router</text>
+
+            <line x1="78" y1="120" x2="78" y2="144" stroke="#64748B" stroke-width="1.6"/>
+            <line x1="204" y1="120" x2="204" y2="144" stroke="#FF6B35" stroke-width="2.4" class="flow-fast"/>
+
+            <rect x="16" y="144" width="120" height="34" rx="8" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.16)"/>
+            <text x="76" y="165" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="10">GPU / Vision</text>
+
+            <rect x="148" y="144" width="136" height="34" rx="8" fill="rgba(255,107,53,0.22)" stroke="#FF6B35" stroke-width="1.6"/>
+            <text x="216" y="165" text-anchor="middle" fill="#FFF" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">⚡ Cerebras Slot</text>
+          </svg>
+          <div class="card-sub">Swap silicon per agent—zero rewrite needed.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 4 (TRANSITION -> PART 2): THE LATENCY WALL ==================== -->
+  <section class="slide" data-part="cerebras" data-title="The Latency Wall" data-notes="Now transition smoothly from ForgeAI to Cerebras: ForgeAI's architecture is strong, but multi-agent rigor introduces a compounding latency problem. One feature crosses 30+ serial & nested turns plus 15+ background auxiliary calls (~75K generated tokens). At standard GPU speeds (~85 tok/s), raw LLM wait piles up to ~14 minutes—breaking developer flow.">
+    <div class="slide-header">
+      <div>
+        <div class="eyebrow"><span class="dot"></span> Part 2 · The Bottleneck</div>
+        <h2 class="slide-h2">The Catch: Multi-Agent Chains <span class="grad-fire">Compound Latency</span></h2>
+      </div>
+      <span class="pill pill-danger">1 FEATURE = 30+ TURNS + 15 AUX</span>
+    </div>
+
+    <div class="slide-body stagger">
+      <div class="panel" style="padding:18px 22px;flex:1;justify-content:center;">
+        <svg viewBox="0 0 1040 310" width="100%" height="100%" style="max-height:320px;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Compounding latency across ForgeAI 5 Gates versus Cerebras">
+          <defs>
+            <linearGradient id="redBar" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#F43F5E"/><stop offset="100%" stop-color="#FB7185"/></linearGradient>
+            <linearGradient id="fireBar" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#FF512F"/><stop offset="100%" stop-color="#FF9B42"/></linearGradient>
+          </defs>
+
+          <text x="14" y="24" fill="#FDA4AF" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">TODAY · STANDARD GPU API (~85 TOK/S) — WAIT STACKS AT EVERY HANDOFF</text>
+
+          <g stroke="rgba(255,255,255,0.06)" stroke-width="1">
+            <line x1="160" y1="36" x2="160" y2="215"/><line x1="360" y1="36" x2="360" y2="215"/><line x1="560" y1="36" x2="560" y2="215"/><line x1="760" y1="36" x2="760" y2="215"/><line x1="960" y1="36" x2="960" y2="215"/>
+          </g>
+
+          <text x="14" y="61" fill="#E2E8F0" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="700">Gate 0–1 · Plan</text>
+          <rect x="160" y="44" width="150" height="24" rx="6" fill="url(#redBar)"/>
+          <text x="235" y="60" text-anchor="middle" fill="#FFF" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">EM + TL + Architect</text>
+
+          <text x="14" y="99" fill="#E2E8F0" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="700">Gate 2 · Schema</text>
+          <rect x="310" y="82" width="105" height="24" rx="6" fill="url(#redBar)" opacity="0.88"/>
+          <text x="362" y="98" text-anchor="middle" fill="#FFF" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">DB Engineer</text>
+
+          <text x="14" y="137" fill="#E2E8F0" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="700">Gate 3 · Build</text>
+          <rect x="415" y="120" width="265" height="24" rx="6" fill="url(#redBar)"/>
+          <text x="547" y="136" text-anchor="middle" fill="#FFF" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">Worktrees: BE + FE + Test Fixes</text>
+
+          <text x="14" y="175" fill="#E2E8F0" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="700">Gate 4 · Audit</text>
+          <rect x="680" y="158" width="165" height="24" rx="6" fill="url(#redBar)" opacity="0.9"/>
+          <text x="762" y="174" text-anchor="middle" fill="#FFF" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">Review + Sec + QA</text>
+
+          <text x="14" y="213" fill="#E2E8F0" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="700">Gate 5 + Aux</text>
+          <rect x="845" y="196" width="115" height="24" rx="6" fill="#BE123C"/>
+          <text x="902" y="212" text-anchor="middle" fill="#FFF" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">Ops + 15 Aux</text>
+
+          <text x="974" y="134" fill="#FDA4AF" font-family="Space Grotesk, sans-serif" font-size="22" font-weight="700">~14m</text>
+          <text x="974" y="152" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="10">LLM wait</text>
+
+          <line x1="14" y1="240" x2="1026" y2="240" stroke="rgba(255,255,255,0.12)" stroke-dasharray="4 4"/>
+
+          <text x="14" y="266" fill="#FF9A52" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">WITH CEREBRAS WSE-3 (~2,500 TOK/S) — ALL 5 GATES COLLAPSE TO SECONDS</text>
+          <text x="14" y="294" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="13.5" font-weight="700">Full 5-Gate LLM</text>
+          <rect x="160" y="276" width="38" height="26" rx="6" fill="url(#fireBar)"/>
+          <text x="212" y="294" fill="#6EE7B7" font-family="Space Grotesk, sans-serif" font-size="19" font-weight="700">~35 sec</text>
+          <text x="298" y="293" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="11">← 24× faster token generation · keeps human in live flow</text>
+        </svg>
+      </div>
+
+      <div class="grid-3">
+        <div class="panel" style="flex-direction:row;justify-content:flex-start;align-items:center;gap:16px;padding:12px 18px;">
+          <div class="big-num" style="color:#FDA4AF;font-size:28px;">30+</div>
+          <div><div class="card-h" style="font-size:14.5px;">Serial Turns</div><div class="card-sub">Every handoff multiplies lag</div></div>
+        </div>
+        <div class="panel" style="flex-direction:row;justify-content:flex-start;align-items:center;gap:16px;padding:12px 18px;">
+          <div class="big-num" style="color:#FDA4AF;font-size:28px;">15+</div>
+          <div><div class="card-h" style="font-size:14.5px;">Hidden Aux Calls</div><div class="card-sub">Kanban, approvals, compression</div></div>
+        </div>
+        <div class="panel" style="flex-direction:row;justify-content:flex-start;align-items:center;gap:16px;padding:12px 18px;">
+          <div class="big-num" style="color:#FDA4AF;font-size:28px;">Flow</div>
+          <div><div class="card-h" style="font-size:14.5px;">Broken UX</div><div class="card-sub">24/7 Manager feels like batch</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 5: ENTER CEREBRAS SILICON ==================== -->
+  <section class="slide" data-part="cerebras" data-title="Why Cerebras WSE-3?" data-notes="Why Cerebras specifically? Autoregressive LLM decode is memory-bandwidth bound. Discrete GPUs like NVIDIA H100 shuttle model weights off-die from HBM3 (3.35 TB/s) for every token. Cerebras WSE-3 places 44 GB of SRAM directly on one 300mm wafer alongside 900,000 cores—delivering 21 PB/s on-chip bandwidth (~6,260x H100) and ~50ms TTFT tailored to interactive single-stream agent chains.">
+    <div class="slide-header">
+      <div>
+        <div class="eyebrow"><span class="dot"></span> Part 2 · Enter Cerebras</div>
+        <h2 class="slide-h2">On-Chip SRAM <span class="grad-fire">Shatters the GPU Memory Wall</span></h2>
+      </div>
+      <span class="pill pill-fire">PUBLISHED WSE-3 VS H100 SPECS</span>
+    </div>
+
+    <div class="slide-body stagger">
+      <div class="grid-2" style="flex:1;min-height:0;">
+        <div class="panel" style="justify-content:space-between;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="card-h" style="color:#CBD5E1;">Discrete GPU (NVIDIA H100)</span>
+            <span class="pill pill-danger">MEMORY-BOUND</span>
+          </div>
+          <svg viewBox="0 0 460 220" width="100%" style="max-height:225px;" xmlns="http://www.w3.org/2000/svg">
+            <rect x="26" y="56" width="128" height="108" rx="10" fill="#1E293B" stroke="#64748B" stroke-width="2"/>
+            <text x="90" y="102" text-anchor="middle" fill="#F8FAFC" font-family="Space Grotesk, sans-serif" font-size="16" font-weight="700">GPU Die</text>
+            <text x="90" y="124" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="11">814 mm²</text>
+            <text x="90" y="142" text-anchor="middle" fill="#64748B" font-family="JetBrains Mono, monospace" font-size="10">16.9K cores</text>
+
+            <line x1="160" y1="110" x2="294" y2="110" stroke="#F43F5E" stroke-width="4" class="flow-med"/>
+            <rect x="176" y="72" width="106" height="26" rx="13" fill="rgba(244,63,94,0.2)" stroke="#F43F5E"/>
+            <text x="229" y="89" text-anchor="middle" fill="#FDA4AF" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">3.35 TB/s</text>
+            <text x="229" y="135" text-anchor="middle" fill="#94A3B8" font-family="Inter, sans-serif" font-size="10.5">Off-die hop every token</text>
+
+            <rect x="300" y="42" width="134" height="38" rx="7" fill="rgba(244,63,94,0.1)" stroke="rgba(244,63,94,0.4)"/>
+            <rect x="300" y="91" width="134" height="38" rx="7" fill="rgba(244,63,94,0.1)" stroke="rgba(244,63,94,0.4)"/>
+            <rect x="300" y="140" width="134" height="38" rx="7" fill="rgba(244,63,94,0.1)" stroke="rgba(244,63,94,0.4)"/>
+            <text x="367" y="114" text-anchor="middle" fill="#FDA4AF" font-family="Space Grotesk, sans-serif" font-size="14" font-weight="700">80 GB HBM3</text>
+            <text x="367" y="65" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="10">External Stack</text>
+            <text x="367" y="163" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="10">External Stack</text>
+          </svg>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;">
+            <span class="big-num" style="font-size:26px;color:#FDA4AF;">~75–550</span>
+            <span class="kpi-label">tok/s (single stream · 80–700ms TTFT)</span>
+          </div>
+        </div>
+
+        <div class="panel panel-fire" style="justify-content:space-between;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="card-h" style="color:#FFF;">Cerebras WSE-3 (Full 300mm Wafer)</span>
+            <span class="pill pill-green">ZERO OFF-CHIP HOPS</span>
+          </div>
+          <svg viewBox="0 0 460 220" width="100%" style="max-height:225px;" xmlns="http://www.w3.org/2000/svg">
+            <rect x="16" y="16" width="428" height="188" rx="14" fill="rgba(255,107,53,0.13)" stroke="#FF6B35" stroke-width="2"/>
+            <g fill="rgba(255,107,53,0.28)" stroke="rgba(255,154,82,0.55)" stroke-width="0.9">
+              <rect x="30" y="30" width="56" height="32" rx="5"/><rect x="94" y="30" width="56" height="32" rx="5"/><rect x="158" y="30" width="56" height="32" rx="5"/><rect x="222" y="30" width="56" height="32" rx="5"/><rect x="286" y="30" width="56" height="32" rx="5"/><rect x="350" y="30" width="80" height="32" rx="5" fill="rgba(16,185,129,0.25)" stroke="#10B981"/>
+              <rect x="30" y="70" width="56" height="32" rx="5"/><rect x="94" y="70" width="56" height="32" rx="5" fill="rgba(255,107,53,0.55)" class="pulse-tile"/><rect x="158" y="70" width="56" height="32" rx="5"/><rect x="222" y="70" width="56" height="32" rx="5" fill="rgba(255,107,53,0.55)" class="pulse-tile"/><rect x="286" y="70" width="56" height="32" rx="5"/><rect x="350" y="70" width="80" height="32" rx="5" fill="rgba(16,185,129,0.25)" stroke="#10B981"/>
+              <rect x="30" y="156" width="56" height="32" rx="5"/><rect x="94" y="156" width="56" height="32" rx="5"/><rect x="158" y="156" width="56" height="32" rx="5"/><rect x="222" y="156" width="56" height="32" rx="5"/><rect x="286" y="156" width="56" height="32" rx="5"/><rect x="350" y="156" width="80" height="32" rx="5" fill="rgba(16,185,129,0.25)" stroke="#10B981"/>
+            </g>
+            <rect x="30" y="110" width="400" height="38" rx="8" fill="rgba(8,10,16,0.88)" stroke="#FF9A52" stroke-width="1.5"/>
+            <text x="230" y="134" text-anchor="middle" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="16" font-weight="700">900,000 Cores + 44 GB On-Die SRAM = 21 PB/s</text>
+
+            <text x="390" y="50" text-anchor="middle" fill="#6EE7B7" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">214 Pb/s</text>
+            <text x="390" y="90" text-anchor="middle" fill="#6EE7B7" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">ON-WAFER</text>
+            <text x="390" y="176" text-anchor="middle" fill="#6EE7B7" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">FABRIC</text>
+          </svg>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;">
+            <span class="big-num grad-fire" style="font-size:26px;">2,000–3,000</span>
+            <span class="kpi-label" style="color:#FFD1B8;">tok/s · flat ~50ms TTFT</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-4">
+        <div class="panel" style="padding:12px 14px;text-align:center;">
+          <div class="big-num grad-fire" style="font-size:28px;">57×</div>
+          <div class="kpi-label">Silicon Area (46,225 mm²)</div>
+        </div>
+        <div class="panel" style="padding:12px 14px;text-align:center;">
+          <div class="big-num" style="font-size:28px;">50×</div>
+          <div class="kpi-label">Transistors (4 Trillion)</div>
+        </div>
+        <div class="panel" style="padding:12px 14px;text-align:center;">
+          <div class="big-num grad-green" style="font-size:28px;">6,260×</div>
+          <div class="kpi-label">Memory Bandwidth</div>
+        </div>
+        <div class="panel" style="padding:12px 14px;text-align:center;">
+          <div class="big-num grad-cool" style="font-size:28px;">~50ms</div>
+          <div class="kpi-label">Interactive TTFT</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 6: HYBRID TIERED ARCHITECTURE ==================== -->
+  <section class="slide" data-part="cerebras" data-title="Hybrid Tiered Routing" data-notes="How Cerebras plugs into ForgeAI's architecture: ForgeAI stays hardware-agnostic. Headroom Proxy (:8787) crushes bloated tool logs and aligns prompt prefixes before the router splits traffic: ~85% of turns fly onto Cerebras WSE-3 (Manager, 7 builders, cross-family Reviewer, all 15+ auxiliary glue lanes, /moa), while ~15% stay on Tier 2 Vision/Frontier for Gate 3 UI screenshots and optional deep escalation.">
+    <div class="slide-header">
+      <div>
+        <div class="eyebrow"><span class="dot"></span> Part 2 · Target Architecture</div>
+        <h2 class="slide-h2">Right Silicon for <span class="grad-fire">Every Cognitive Tier</span></h2>
+      </div>
+      <span class="pill pill-green">PLUGGABLE · SPEED-FIRST ROUTING</span>
+    </div>
+
+    <div class="slide-body stagger">
+      <div class="panel" style="padding:14px 16px;flex:1;justify-content:center;">
+        <svg viewBox="0 0 1080 390" width="100%" height="100%" style="max-height:415px;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Animated ForgeAI Hybrid Tiered Architecture">
+          <defs>
+            <linearGradient id="t1Bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="rgba(255,81,47,0.22)"/><stop offset="100%" stop-color="rgba(255,155,66,0.06)"/></linearGradient>
+            <linearGradient id="t2Bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="rgba(56,189,248,0.2)"/><stop offset="100%" stop-color="rgba(167,139,250,0.07)"/></linearGradient>
+            <marker id="mFire" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#FF8C4B"/></marker>
+            <marker id="mCool" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#38BDF8"/></marker>
+            <marker id="mMute" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#94A3B8"/></marker>
+          </defs>
+
+          <rect x="14" y="64" width="176" height="262" rx="16" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.12)"/>
+          <text x="102" y="92" text-anchor="middle" fill="#64748B" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">HUMAN CONTROL</text>
+
+          <rect x="30" y="110" width="144" height="60" rx="10" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.16)"/>
+          <text x="102" y="136" text-anchor="middle" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="14" font-weight="700">👤 Manager UI</text>
+          <text x="102" y="155" text-anchor="middle" fill="#9CA8BC" font-family="JetBrains Mono, monospace" font-size="10">5 Gates · 24/7 Q&amp;A</text>
+
+          <rect x="30" y="186" width="144" height="54" rx="10" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.12)"/>
+          <text x="102" y="210" text-anchor="middle" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="13.5" font-weight="700">📋 Kanban DAG</text>
+          <text x="102" y="227" text-anchor="middle" fill="#9CA8BC" font-family="JetBrains Mono, monospace" font-size="10">Worktree Sync</text>
+
+          <rect x="30" y="254" width="144" height="54" rx="10" fill="rgba(16,185,129,0.1)" stroke="rgba(16,185,129,0.38)"/>
+          <text x="102" y="278" text-anchor="middle" fill="#6EE7B7" font-family="Space Grotesk, sans-serif" font-size="13.5" font-weight="700">🧠 "Why" Engine</text>
+          <text x="102" y="295" text-anchor="middle" fill="#A7F3D0" font-family="JetBrains Mono, monospace" font-size="10">Decision Journal</text>
+
+          <line x1="190" y1="195" x2="234" y2="195" stroke="#94A3B8" stroke-width="2.2" class="flow-med" marker-end="url(#mMute)"/>
+
+          <rect x="242" y="38" width="224" height="314" rx="16" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.15)"/>
+          <text x="354" y="64" text-anchor="middle" fill="#64748B" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">FORGEAI ENGINE</text>
+
+          <rect x="258" y="80" width="192" height="84" rx="11" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.16)"/>
+          <text x="354" y="108" text-anchor="middle" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="15" font-weight="700">⚡ Hermes Gateway</text>
+          <text x="354" y="129" text-anchor="middle" fill="#CBD5E1" font-family="JetBrains Mono, monospace" font-size="10.5">13 Profiles · /moa</text>
+          <text x="354" y="148" text-anchor="middle" fill="#6EE7B7" font-family="JetBrains Mono, monospace" font-size="9.5">Strict Sanitizer Ready ✓</text>
+
+          <rect x="258" y="180" width="192" height="82" rx="11" fill="rgba(16,185,129,0.12)" stroke="rgba(16,185,129,0.45)"/>
+          <text x="354" y="206" text-anchor="middle" fill="#6EE7B7" font-family="Space Grotesk, sans-serif" font-size="14.5" font-weight="700">🗜 Headroom (:8787)</text>
+          <text x="354" y="226" text-anchor="middle" fill="#D1FAE5" font-family="JetBrains Mono, monospace" font-size="10">SmartCrusher · CacheAlign</text>
+          <text x="354" y="245" text-anchor="middle" fill="#6EE7B7" font-family="JetBrains Mono, monospace" font-size="9.5">128-Tok Prefix Hits ↑</text>
+
+          <rect x="258" y="278" width="192" height="56" rx="11" fill="rgba(167,139,250,0.12)" stroke="rgba(167,139,250,0.4)"/>
+          <text x="354" y="303" text-anchor="middle" fill="#DDD6FE" font-family="Space Grotesk, sans-serif" font-size="13.5" font-weight="700">🔀 Pluggable Router</text>
+          <text x="354" y="321" text-anchor="middle" fill="#C4B5FD" font-family="JetBrains Mono, monospace" font-size="9.5">Per-Agent + 429 Fallback</text>
+
+          <path d="M 466 168 C 516 168, 502 126, 550 126" fill="none" stroke="#FF6B35" stroke-width="3.2" class="flow-fast" marker-end="url(#mFire)"/>
+          <rect x="478" y="106" width="60" height="24" rx="12" fill="#FF6B35"/>
+          <text x="508" y="122" text-anchor="middle" fill="#FFF" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">~85%</text>
+
+          <path d="M 466 266 C 516 266, 502 308, 550 308" fill="none" stroke="#38BDF8" stroke-width="2.4" class="flow-med" marker-end="url(#mCool)"/>
+          <rect x="478" y="296" width="60" height="24" rx="12" fill="#0284C7"/>
+          <text x="508" y="312" text-anchor="middle" fill="#FFF" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">~15%</text>
+
+          <rect x="558" y="20" width="508" height="222" rx="16" fill="url(#t1Bg)" stroke="#FF6B35" stroke-width="2"/>
+          <text x="580" y="48" fill="#FF9A52" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">TIER 1 · CEREBRAS WSE-3 SPEED ENGINE (2,000–3,000 TOK/S)</text>
+
+          <rect x="578" y="66" width="228" height="74" rx="10" fill="rgba(8,10,16,0.72)" stroke="rgba(255,107,53,0.42)"/>
+          <text x="594" y="92" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="14.5" font-weight="700">🎯 Manager + Reviewer</text>
+          <text x="594" y="112" fill="#FF9A52" font-family="JetBrains Mono, monospace" font-size="10.5">gpt-oss-120b</text>
+          <text x="594" y="128" fill="#9CA8BC" font-family="JetBrains Mono, monospace" font-size="9.5">24/7 Q&amp;A · Cross-Family Audit</text>
+
+          <rect x="818" y="66" width="228" height="74" rx="10" fill="rgba(8,10,16,0.72)" stroke="rgba(255,107,53,0.42)"/>
+          <text x="834" y="92" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="14.5" font-weight="700">⚙️ 7 Parallel Builders</text>
+          <text x="834" y="112" fill="#FF9A52" font-family="JetBrains Mono, monospace" font-size="10.5">qwen-3.8-27b · inkling-2</text>
+          <text x="834" y="128" fill="#9CA8BC" font-family="JetBrains Mono, monospace" font-size="9.5">BE · DB · QA · Ops · Docs · Perf</text>
+
+          <rect x="578" y="152" width="468" height="72" rx="10" fill="rgba(8,10,16,0.72)" stroke="rgba(255,154,82,0.35)"/>
+          <text x="594" y="177" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="14.5" font-weight="700">⚡ 15+ Auxiliary Lanes + Net-New High-TPS Loops</text>
+          <text x="594" y="198" fill="#FFD1B8" font-family="JetBrains Mono, monospace" font-size="10.5">Kanban DAG · Approvals · Strict JSON · /moa Consensus · Self-Heal</text>
+          <text x="594" y="214" fill="#6EE7B7" font-family="JetBrains Mono, monospace" font-size="9.5">Sub-second inter-turn glue &amp; rapid compile→test→fix loops</text>
+
+          <rect x="558" y="258" width="508" height="110" rx="16" fill="url(#t2Bg)" stroke="rgba(56,189,248,0.6)" stroke-width="1.6"/>
+          <text x="580" y="284" fill="#7DD3FC" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">TIER 2 · SPECIALIZED VISION &amp; FRONTIER ESCALATION</text>
+
+          <rect x="578" y="298" width="228" height="54" rx="10" fill="rgba(8,10,16,0.72)" stroke="rgba(56,189,248,0.4)"/>
+          <text x="594" y="321" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="13.5" font-weight="700">👁 Vision (Gate 3)</text>
+          <text x="594" y="339" fill="#BAE6FD" font-family="JetBrains Mono, monospace" font-size="10">3-Viewport UI Screenshots</text>
+
+          <rect x="818" y="298" width="228" height="54" rx="10" fill="rgba(8,10,16,0.72)" stroke="rgba(167,139,250,0.4)"/>
+          <text x="834" y="321" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="13.5" font-weight="700">🧠 Deep Escalation</text>
+          <text x="834" y="339" fill="#DDD6FE" font-family="JetBrains Mono, monospace" font-size="10">Complex ADRs · 429 Overflow</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 7: INTERACTIVE AGENT SWITCHBOARD ==================== -->
+  <section class="slide" data-part="cerebras" data-title="13-Agent Switchboard" data-notes="Interactive switchboard! Click the top-right filter buttons during your talk to isolate Cerebras Core (9 agents + 15 auxiliary lanes), Hybrid Escalation (Tech Lead, Architect, Security), and Vision-Pinned (Frontend Gate 3). Point out Code Reviewer: ForgeAI's spec requires Reviewer to run on a different model family than authors—Cerebras solves that gap while returning full audits in seconds.">
+    <div class="slide-header">
+      <div>
+        <div class="eyebrow"><span class="dot"></span> Part 2 · Interactive Fleet Map</div>
+        <h2 class="slide-h2">13 Agents + 15 Aux Lanes <span class="grad-fire">by Silicon Tier</span></h2>
+      </div>
+      <div class="filter-bar interactive-zone" id="rosterFilter">
+        <button class="filter-pill active" data-filter="all">All</button>
+        <button class="filter-pill" data-filter="cerebras">Cerebras (9 + Aux)</button>
+        <button class="filter-pill" data-filter="hybrid">Hybrid (3)</button>
+        <button class="filter-pill" data-filter="vision">Vision (1)</button>
+      </div>
+    </div>
+
+    <div class="slide-body">
+      <div class="switchboard" id="rosterGrid">
+        <div class="node-card tier-cerebras" data-tier="cerebras">
+          <div class="node-top"><span class="node-name"><span class="node-icon">👔</span>Manager</span><span class="pill pill-fire">WSE-3</span></div>
+          <div class="node-tag">24/7 Q&amp;A · "Why" Engine</div>
+          <div class="speed-meter"><div class="speed-fill" style="width:96%;background:var(--grad-fire);"></div></div>
+        </div>
+
+        <div class="node-card tier-hybrid" data-tier="hybrid">
+          <div class="node-top"><span class="node-name"><span class="node-icon">🧠</span>Tech Lead</span><span class="pill pill-violet">Hybrid</span></div>
+          <div class="node-tag">Fast DAG + Arbitration</div>
+          <div class="speed-meter"><div class="speed-fill" style="width:78%;background:linear-gradient(90deg,#FF6B35,#A78BFA);"></div></div>
+        </div>
+
+        <div class="node-card tier-cerebras" data-tier="cerebras">
+          <div class="node-top"><span class="node-name"><span class="node-icon">⚙️</span>Backend</span><span class="pill pill-fire">WSE-3</span></div>
+          <div class="node-tag">Worktree API · Self-Heal</div>
+          <div class="speed-meter"><div class="speed-fill" style="width:94%;background:var(--grad-fire);"></div></div>
+        </div>
+
+        <div class="node-card tier-vision" data-tier="vision">
+          <div class="node-top"><span class="node-name"><span class="node-icon">🎨</span>Frontend</span><span class="pill pill-cool">Vision</span></div>
+          <div class="node-tag">WSE-3 JSX + Gate 3 UI</div>
+          <div class="speed-meter"><div class="speed-fill" style="width:70%;background:var(--grad-cool);"></div></div>
+        </div>
+
+        <div class="node-card tier-cerebras span-2" data-tier="cerebras">
+          <div class="node-top"><span class="node-name"><span class="node-icon">🛡️</span>Code Reviewer · Cross-Family Adversarial Gate</span><span class="pill pill-green">SPEC GAP SOLVED ✓</span></div>
+          <div class="node-tag">Distinct model family (gpt-oss-120b) · instant proof-of-defect tests</div>
+          <div class="speed-meter"><div class="speed-fill" style="width:100%;background:linear-gradient(90deg,#FF6B35,#10B981);"></div></div>
+        </div>
+
+        <div class="node-card tier-hybrid" data-tier="hybrid">
+          <div class="node-top"><span class="node-name"><span class="node-icon">🏛️</span>Architect</span><span class="pill pill-violet">Hybrid</span></div>
+          <div class="node-tag">/moa Drafts + Gate 1</div>
+          <div class="speed-meter"><div class="speed-fill" style="width:76%;background:linear-gradient(90deg,#FF6B35,#A78BFA);"></div></div>
+        </div>
+
+        <div class="node-card tier-hybrid" data-tier="hybrid">
+          <div class="node-top"><span class="node-name"><span class="node-icon">🔒</span>Security</span><span class="pill pill-violet">Hybrid</span></div>
+          <div class="node-tag">Fast Scan + STRIDE</div>
+          <div class="speed-meter"><div class="speed-fill" style="width:76%;background:linear-gradient(90deg,#FF6B35,#A78BFA);"></div></div>
+        </div>
+
+        <div class="node-card tier-cerebras" data-tier="cerebras">
+          <div class="node-top"><span class="node-name"><span class="node-icon">🧪</span>QA Chaos</span><span class="pill pill-fire">WSE-3</span></div>
+          <div class="node-tag">Mutation &amp; Fuzz Suites</div>
+          <div class="speed-meter"><div class="speed-fill" style="width:95%;background:var(--grad-fire);"></div></div>
+        </div>
+
+        <div class="node-card tier-cerebras" data-tier="cerebras">
+          <div class="node-top"><span class="node-name"><span class="node-icon">🚀</span>DevOps</span><span class="pill pill-fire">WSE-3</span></div>
+          <div class="node-tag">CI/CD · Canary · Ops</div>
+          <div class="speed-meter"><div class="speed-fill" style="width:92%;background:var(--grad-fire);"></div></div>
+        </div>
+
+        <div class="node-card tier-cerebras" data-tier="cerebras">
+          <div class="node-top"><span class="node-name"><span class="node-icon">🗄️</span>Database</span><span class="pill pill-fire">WSE-3</span></div>
+          <div class="node-tag">SQL · Lock Audits</div>
+          <div class="speed-meter"><div class="speed-fill" style="width:92%;background:var(--grad-fire);"></div></div>
+        </div>
+
+        <div class="node-card tier-cerebras" data-tier="cerebras">
+          <div class="node-top"><span class="node-name"><span class="node-icon">📚</span>Docs</span><span class="pill pill-fire">WSE-3</span></div>
+          <div class="node-tag">Zero-Drift Auto Sync</div>
+          <div class="speed-meter"><div class="speed-fill" style="width:98%;background:var(--grad-fire);"></div></div>
+        </div>
+
+        <div class="node-card tier-cerebras" data-tier="cerebras">
+          <div class="node-top"><span class="node-name"><span class="node-icon">📈</span>Performance</span><span class="pill pill-fire">WSE-3</span></div>
+          <div class="node-tag">Bundle &amp; Latency Guard</div>
+          <div class="speed-meter"><div class="speed-fill" style="width:94%;background:var(--grad-fire);"></div></div>
+        </div>
+
+        <div class="node-card tier-cerebras" data-tier="cerebras">
+          <div class="node-top"><span class="node-name"><span class="node-icon">🔍</span>Researcher</span><span class="pill pill-fire">WSE-3</span></div>
+          <div class="node-tag">262K Doc Recon</div>
+          <div class="speed-meter"><div class="speed-fill" style="width:95%;background:var(--grad-fire);"></div></div>
+        </div>
+
+        <div class="node-card tier-cerebras span-2" data-tier="cerebras">
+          <div class="node-top"><span class="node-name"><span class="node-icon">⚡</span>15+ Background Auxiliary Glue Lanes</span><span class="pill pill-fire">SUB-0.5S GLUE</span></div>
+          <div class="node-tag">Kanban DAG · Approvals · Compression · Memory Rewrite · Goal Judge</div>
+          <div class="speed-meter"><div class="speed-fill" style="width:100%;background:var(--grad-fire);"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 8: 4 BUILT-IN SYNERGIES (MINI-DIAGRAMS) ==================== -->
+  <section class="slide" data-part="cerebras" data-title="4 Built-In Synergies" data-notes="Four hidden multipliers built into ForgeAI today: (1) 15+ background auxiliary calls drop from 3–12s to <0.5s, (2) Headroom Proxy's SmartCrusher + CacheAligner aligns prefixes directly into Cerebras's automatic 128-token block prompt cache, (3) Cerebras natively supports strict json_schema (unlike native DeepSeek which 400s) guaranteeing valid Decision Records & Kanban DAGs, and (4) Reviewer finally runs on a separate model family from authors.">
+    <div class="slide-header">
+      <div>
+        <div class="eyebrow"><span class="dot"></span> Part 2 · Built-In Multipliers</div>
+        <h2 class="slide-h2">4 Force Multipliers <span class="grad-fire">Ready Day One</span></h2>
+      </div>
+    </div>
+
+    <div class="slide-body">
+      <div class="grid-2 stagger" style="flex:1;">
+        <div class="panel panel-fire">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="card-h">15+ Auxiliary Glue Lanes</span>
+            <span class="pill pill-fire">20× SNAPPY</span>
+          </div>
+          <svg viewBox="0 0 440 104" width="100%" height="104" xmlns="http://www.w3.org/2000/svg">
+            <text x="6" y="24" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="10.5">Kanban DAG</text>
+            <rect x="112" y="12" width="240" height="14" rx="7" fill="rgba(244,63,94,0.32)"/>
+            <rect x="112" y="12" width="22" height="14" rx="7" fill="#FF6B35"/>
+            <text x="364" y="23" fill="#FF9A52" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">9s → 0.4s</text>
+
+            <text x="6" y="57" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="10.5">Approvals</text>
+            <rect x="112" y="45" width="160" height="14" rx="7" fill="rgba(244,63,94,0.32)"/>
+            <rect x="112" y="45" width="16" height="14" rx="7" fill="#FF6B35"/>
+            <text x="364" y="56" fill="#FF9A52" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">3s → 0.15s</text>
+
+            <text x="6" y="90" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="10.5">Compression</text>
+            <rect x="112" y="78" width="210" height="14" rx="7" fill="rgba(244,63,94,0.32)"/>
+            <rect x="112" y="78" width="20" height="14" rx="7" fill="#FF6B35"/>
+            <text x="364" y="89" fill="#FF9A52" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">7s → 0.35s</text>
+          </svg>
+          <div class="card-sub">Hidden inter-turn pauses vanish.</div>
+        </div>
+
+        <div class="panel panel-green">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="card-h">Headroom × Auto Prompt Cache</span>
+            <span class="pill pill-green">ZERO CODE</span>
+          </div>
+          <svg viewBox="0 0 440 104" width="100%" height="104" xmlns="http://www.w3.org/2000/svg">
+            <rect x="4" y="24" width="112" height="56" rx="9" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.16)"/>
+            <text x="60" y="49" text-anchor="middle" fill="#CBD5E1" font-family="Space Grotesk, sans-serif" font-size="12.5" font-weight="700">Raw Context</text>
+            <text x="60" y="66" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="9.5">Verbose Logs</text>
+
+            <line x1="118" y1="52" x2="152" y2="52" stroke="#10B981" stroke-width="2.2" class="flow-fast"/>
+
+            <rect x="156" y="20" width="124" height="64" rx="9" fill="rgba(16,185,129,0.16)" stroke="#10B981"/>
+            <text x="218" y="47" text-anchor="middle" fill="#6EE7B7" font-family="Space Grotesk, sans-serif" font-size="12.5" font-weight="700">Headroom</text>
+            <text x="218" y="65" text-anchor="middle" fill="#D1FAE5" font-family="JetBrains Mono, monospace" font-size="9.5">Crush + Align</text>
+
+            <line x1="282" y1="52" x2="316" y2="52" stroke="#FF6B35" stroke-width="2.2" class="flow-fast"/>
+
+            <rect x="320" y="20" width="116" height="64" rx="9" fill="rgba(255,107,53,0.18)" stroke="#FF6B35"/>
+            <text x="378" y="47" text-anchor="middle" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="12.5" font-weight="700">128-Tok Cache</text>
+            <text x="378" y="65" text-anchor="middle" fill="#FFD1B8" font-family="JetBrains Mono, monospace" font-size="9.5">Instant Hit ✓</text>
+          </svg>
+          <div class="card-sub">Slashes TPM load + accelerates TTFT.</div>
+        </div>
+
+        <div class="panel panel-cool">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="card-h">Strict <code>json_schema</code> Contracts</span>
+            <span class="pill pill-cool">0 RETRIES</span>
+          </div>
+          <svg viewBox="0 0 440 104" width="100%" height="104" xmlns="http://www.w3.org/2000/svg">
+            <rect x="6" y="18" width="184" height="68" rx="10" fill="rgba(244,63,94,0.09)" stroke="rgba(244,63,94,0.38)"/>
+            <text x="98" y="46" text-anchor="middle" fill="#FDA4AF" font-family="Space Grotesk, sans-serif" font-size="13.5" font-weight="700">Native DeepSeek</text>
+            <text x="98" y="68" text-anchor="middle" fill="#FB7185" font-family="JetBrains Mono, monospace" font-size="11">json_schema → 400 ✗</text>
+
+            <text x="216" y="58" text-anchor="middle" fill="#64748B" font-family="Space Grotesk, sans-serif" font-size="16" font-weight="700">→</text>
+
+            <rect x="242" y="18" width="192" height="68" rx="10" fill="rgba(56,189,248,0.14)" stroke="#38BDF8"/>
+            <text x="338" y="46" text-anchor="middle" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="13.5" font-weight="700">Cerebras Native ✓</text>
+            <text x="338" y="68" text-anchor="middle" fill="#BAE6FD" font-family="JetBrains Mono, monospace" font-size="10.5">DECISION-XXX · DAGs</text>
+          </svg>
+          <div class="card-sub">Guaranteed schema-valid Decision Records.</div>
+        </div>
+
+        <div class="panel panel-violet">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="card-h">Cross-Family Adversarial Review</span>
+            <span class="pill pill-violet">GATE 4 RULE</span>
+          </div>
+          <svg viewBox="0 0 440 104" width="100%" height="104" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="22" width="150" height="60" rx="10" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.18)"/>
+            <text x="85" y="48" text-anchor="middle" fill="#E2E8F0" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="700">Author Model</text>
+            <text x="85" y="66" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="10">Family A (Build)</text>
+
+            <circle cx="218" cy="52" r="24" fill="rgba(167,139,250,0.2)" stroke="#A78BFA" stroke-width="1.8"/>
+            <text x="218" y="58" text-anchor="middle" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="18" font-weight="700">≠</text>
+
+            <rect x="276" y="22" width="154" height="60" rx="10" fill="rgba(255,107,53,0.16)" stroke="#FF6B35"/>
+            <text x="353" y="48" text-anchor="middle" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="700">Cerebras Audit</text>
+            <text x="353" y="66" text-anchor="middle" fill="#FFD1B8" font-family="JetBrains Mono, monospace" font-size="10">Family B · 2K+ tok/s</text>
+          </svg>
+          <div class="card-sub">Eliminates shared blind spots fast.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 9: NET-NEW WORKFLOWS UNLOCKED ==================== -->
+  <section class="slide" data-part="cerebras" data-title="New High-TPS Workflows" data-notes="At 2,000–3,000 tok/s, speed unlocks workflows impossible to run interactively on standard GPUs: (1) Live /moa parallel advisor consensus on Gates 1 & 4 in ~3 seconds, (2) 5–10 autonomous self-healing compile/test/fix passes per worktree, (3) Sub-second 'Why' Engine Q&A ready for voice dispatch, and (4) Speculative parallel worktree shootouts keeping only the benchmark winner.">
+    <div class="slide-header">
+      <div>
+        <div class="eyebrow"><span class="dot"></span> Part 2 · Unlocked at 2,000+ Tok/s</div>
+        <h2 class="slide-h2">Speed Unlocks <span class="grad-fire">Higher Code Quality</span></h2>
+      </div>
+      <span class="pill pill-fire">IMPRACTICAL ON SLOW GPUS</span>
+    </div>
+
+    <div class="slide-body">
+      <div class="grid-2 stagger" style="flex:1;">
+        <div class="panel panel-fire">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="card-h">Live <code>/moa</code> Gate Consensus</span>
+            <span class="pill pill-fire">~3 SEC</span>
+          </div>
+          <svg viewBox="0 0 440 108" width="100%" height="108" xmlns="http://www.w3.org/2000/svg">
+            <rect x="8" y="8" width="110" height="26" rx="7" fill="rgba(255,107,53,0.18)" stroke="#FF6B35"/>
+            <text x="63" y="25" text-anchor="middle" fill="#FFD1B8" font-family="JetBrains Mono, monospace" font-size="10">Advisor 1</text>
+            <rect x="8" y="41" width="110" height="26" rx="7" fill="rgba(255,107,53,0.18)" stroke="#FF6B35"/>
+            <text x="63" y="58" text-anchor="middle" fill="#FFD1B8" font-family="JetBrains Mono, monospace" font-size="10">Advisor 2</text>
+            <rect x="8" y="74" width="110" height="26" rx="7" fill="rgba(255,107,53,0.18)" stroke="#FF6B35"/>
+            <text x="63" y="91" text-anchor="middle" fill="#FFD1B8" font-family="JetBrains Mono, monospace" font-size="10">Advisor 3</text>
+
+            <path d="M122 21 L230 54 M122 54 L230 54 M122 87 L230 54" stroke="#FF8C4B" stroke-width="2" class="flow-fast"/>
+
+            <rect x="238" y="24" width="192" height="60" rx="11" fill="rgba(16,185,129,0.15)" stroke="#10B981" stroke-width="1.6"/>
+            <text x="334" y="50" text-anchor="middle" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="13.5" font-weight="700">Consensus ADR</text>
+            <text x="334" y="68" text-anchor="middle" fill="#6EE7B7" font-family="JetBrains Mono, monospace" font-size="10">Gate 1 &amp; Gate 4 ✓</text>
+          </svg>
+          <div class="card-sub">3 parallel proposals merged live in seconds.</div>
+        </div>
+
+        <div class="panel panel-green">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="card-h">Autonomous Self-Healing Loops</span>
+            <span class="pill pill-green">5–10× PASSES</span>
+          </div>
+          <svg viewBox="0 0 440 108" width="100%" height="108" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="34" width="94" height="40" rx="9" fill="rgba(255,107,53,0.16)" stroke="#FF6B35"/>
+            <text x="57" y="58" text-anchor="middle" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="700">Code</text>
+            <line x1="108" y1="54" x2="144" y2="54" stroke="#FF8C4B" stroke-width="2.2" class="flow-fast"/>
+
+            <rect x="148" y="34" width="94" height="40" rx="9" fill="rgba(56,189,248,0.16)" stroke="#38BDF8"/>
+            <text x="195" y="58" text-anchor="middle" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="700">Test</text>
+            <line x1="246" y1="54" x2="282" y2="54" stroke="#10B981" stroke-width="2.2" class="flow-fast"/>
+
+            <rect x="286" y="34" width="144" height="40" rx="9" fill="rgba(16,185,129,0.18)" stroke="#10B981"/>
+            <text x="358" y="58" text-anchor="middle" fill="#6EE7B7" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="700">Verified Green ✓</text>
+
+            <path d="M195 30 C195 4, 57 4, 57 30" fill="none" stroke="#FF9A52" stroke-width="2" class="flow-fast"/>
+            <text x="126" y="16" text-anchor="middle" fill="#FF9A52" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">Instant Trace → Patch</text>
+          </svg>
+          <div class="card-sub">Worktrees fix bugs before review starts.</div>
+        </div>
+
+        <div class="panel panel-cool">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="card-h">Real-Time "Why" &amp; Voice Ready</span>
+            <span class="pill pill-cool">SUB-SECOND</span>
+          </div>
+          <svg viewBox="0 0 440 108" width="100%" height="108" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="28" width="114" height="52" rx="26" fill="rgba(56,189,248,0.15)" stroke="#38BDF8"/>
+            <text x="67" y="58" text-anchor="middle" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="700">🎙️ "Why X?"</text>
+
+            <line x1="128" y1="54" x2="164" y2="54" stroke="#38BDF8" stroke-width="2.2" class="flow-fast"/>
+
+            <rect x="168" y="28" width="114" height="52" rx="10" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.2)"/>
+            <text x="225" y="51" text-anchor="middle" fill="#E2E8F0" font-family="Space Grotesk, sans-serif" font-size="12.5" font-weight="700">Hindsight</text>
+            <text x="225" y="68" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="9.5">Vector Recall</text>
+
+            <line x1="286" y1="54" x2="322" y2="54" stroke="#FF6B35" stroke-width="2.2" class="flow-fast"/>
+
+            <rect x="326" y="28" width="104" height="52" rx="10" fill="rgba(255,107,53,0.18)" stroke="#FF6B35"/>
+            <text x="378" y="51" text-anchor="middle" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="700">~50ms</text>
+            <text x="378" y="68" text-anchor="middle" fill="#FFD1B8" font-family="JetBrains Mono, monospace" font-size="9.5">Live Answer</text>
+          </svg>
+          <div class="card-sub">Conversational Q&amp;A &amp; voice dispatch.</div>
+        </div>
+
+        <div class="panel panel-violet">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="card-h">Speculative Worktree Shootouts</span>
+            <span class="pill pill-violet">BEST-OF-N</span>
+          </div>
+          <svg viewBox="0 0 440 108" width="100%" height="108" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="34" width="90" height="40" rx="9" fill="rgba(167,139,250,0.16)" stroke="#A78BFA"/>
+            <text x="55" y="58" text-anchor="middle" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="12.5" font-weight="700">Task Spec</text>
+
+            <path d="M104 54 L156 26 M104 54 L156 82" stroke="#A78BFA" stroke-width="2" class="flow-fast"/>
+
+            <rect x="160" y="10" width="120" height="32" rx="8" fill="rgba(255,107,53,0.16)" stroke="#FF6B35"/>
+            <text x="220" y="30" text-anchor="middle" fill="#FFD1B8" font-family="JetBrains Mono, monospace" font-size="10.5">Worktree A</text>
+
+            <rect x="160" y="66" width="120" height="32" rx="8" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.18)"/>
+            <text x="220" y="86" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="10.5">Worktree B</text>
+
+            <path d="M284 26 L326 54" stroke="#10B981" stroke-width="2.4" class="flow-fast"/>
+            <path d="M284 82 L326 54" stroke="#475569" stroke-width="1.5" stroke-dasharray="4 4"/>
+
+            <rect x="330" y="28" width="100" height="52" rx="10" fill="rgba(16,185,129,0.16)" stroke="#10B981"/>
+            <text x="380" y="51" text-anchor="middle" fill="#6EE7B7" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="700">🏆 Winner</text>
+            <text x="380" y="68" text-anchor="middle" fill="#D1FAE5" font-family="JetBrains Mono, monospace" font-size="9.5">Benchmarked</text>
+          </svg>
+          <div class="card-sub">Race competing builds for pennies.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 10: BENCHMARKS & ECONOMICS (CHARTS) ==================== -->
+  <section class="slide" data-part="cerebras" data-title="Speed & Cost Charts" data-notes="Honest Amdahl's Law math builds stakeholder trust. Left chart: published single-stream tok/s (~90 GPU API, ~550 single H100 vLLM, ~2,500 Cerebras WSE-3). Right chart: modeled 5-Gate sprint time showing LLM decode shrinking 24x (14m -> 0.6m) while local builds/tests stay fixed (2.5m), delivering ~5.3x wall-clock speedup—and ~7.1x on 60-turn self-healing + /moa sprints. Click toggle live!">
+    <div class="slide-header">
+      <div>
+        <div class="eyebrow"><span class="dot"></span> Part 2 · Speed &amp; Cost</div>
+        <h2 class="slide-h2"><span class="grad-fire">25× Decode</span> · <span class="grad-green" id="headerSpeedup">5.3× Sprint Wall-Clock</span></h2>
+      </div>
+      <div class="sim-toggle interactive-zone" id="sprintToggle">
+        <button class="sim-btn active" data-mode="standard">30-Turn Sprint</button>
+        <button class="sim-btn" data-mode="selfheal">60-Turn Self-Heal + /moa</button>
+      </div>
+    </div>
+
+    <div class="slide-body">
+      <div class="grid-2" style="flex:1;min-height:0;">
+        <div class="panel" style="gap:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="card-h" style="font-size:15px;">Single-Stream Throughput</span>
+            <span class="pill pill-fire">PUBLISHED TOK/S</span>
+          </div>
+          <div class="chart-wrap"><canvas id="tpsChart"></canvas></div>
+        </div>
+
+        <div class="panel" style="gap:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="card-h" style="font-size:15px;" id="sprintChartTitle">5-Gate Sprint Time (Min)</span>
+            <span class="pill pill-green" id="sprintSpeedupBadge">16.5m → 3.1m</span>
+          </div>
+          <div class="chart-wrap"><canvas id="sprintChart"></canvas></div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <span class="pill pill-green">💰 ~$0.10–$0.39+ / 1M tok</span>
+          <span class="pill pill-fire">🗜 Headroom + Auto-Cache</span>
+          <span class="pill pill-cool">🔌 OpenAI Drop-In</span>
+        </div>
+        <span class="footnote" id="sprintFootnote">Published WSE-3/H100 benchmarks; sprint modeled at 75K tokens + 2.5m fixed local builds/tests (Amdahl’s Law).</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 11: GUARDRAILS & CLOUD -> ON-PREM BRIDGE ==================== -->
+  <section class="slide" data-part="cerebras" data-title="Guardrails & Scale" data-notes="Pre-empt stakeholder questions cleanly: parallel burst 429 limits are handled by Headroom compression + tight max_completion_tokens + automatic Hermes fallback; Gate 3 UI screenshots stay pinned to Tier 2 vision; strict Cerebras payload rules are already handled in ForgeAI's sanitizer; and the exact same pluggable core scales from Cloud API today to air-gapped on-premise CS-3 clusters for regulated enterprises.">
+    <div class="slide-header">
+      <div>
+        <div class="eyebrow"><span class="dot"></span> Part 2 · Guardrails &amp; Scale</div>
+        <h2 class="slide-h2">Solved Guardrails &amp; <span class="grad-cool">Cloud → On-Prem Scale</span></h2>
+      </div>
+    </div>
+
+    <div class="slide-body stagger">
+      <div class="grid-4">
+        <div class="guardrail-chip">
+          <span class="pill pill-danger" style="align-self:flex-start;">Burst 429 Limits</span>
+          <div style="font-size:18px;color:var(--text-muted);line-height:1;">↓</div>
+          <span class="pill pill-green" style="align-self:flex-start;">Headroom + Auto Fallback</span>
+        </div>
+        <div class="guardrail-chip">
+          <span class="pill pill-danger" style="align-self:flex-start;">Gate 3 UI Vision</span>
+          <div style="font-size:18px;color:var(--text-muted);line-height:1;">↓</div>
+          <span class="pill pill-cool" style="align-self:flex-start;">Tier 2 Vision Pinned</span>
+        </div>
+        <div class="guardrail-chip">
+          <span class="pill pill-danger" style="align-self:flex-start;">Strict Payload Rules</span>
+          <div style="font-size:18px;color:var(--text-muted);line-height:1;">↓</div>
+          <span class="pill pill-green" style="align-self:flex-start;">Sanitizer Built-In ✓</span>
+        </div>
+        <div class="guardrail-chip">
+          <span class="pill pill-danger" style="align-self:flex-start;">Free Tier 64K Cap</span>
+          <div style="font-size:18px;color:var(--text-muted);line-height:1;">↓</div>
+          <span class="pill pill-fire" style="align-self:flex-start;">128K–262K Paid Tiers</span>
+        </div>
+      </div>
+
+      <div class="panel panel-cool" style="flex:1;justify-content:center;padding:16px 22px;">
+        <svg viewBox="0 0 1040 205" width="100%" height="100%" style="max-height:215px;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Seamless scale path from Cerebras Cloud API to On-Premise CS-3">
+          <path d="M 190 48 Q 520 -4 850 48" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2" stroke-dasharray="6 5"/>
+          <rect x="385" y="6" width="270" height="28" rx="14" fill="#0D121F" stroke="rgba(255,255,255,0.22)"/>
+          <text x="520" y="24" text-anchor="middle" fill="#E2E8F0" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">SAME FORGEAI PLUGGABLE CORE</text>
+
+          <rect x="24" y="54" width="380" height="136" rx="14" fill="rgba(255,107,53,0.12)" stroke="#FF6B35" stroke-width="1.8"/>
+          <text x="48" y="84" fill="#FF9A52" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">TODAY · ZERO OPS</text>
+          <text x="48" y="114" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="22" font-weight="700">☁️ Cerebras Cloud API</text>
+          <text x="48" y="140" fill="#CBD5E1" font-family="JetBrains Mono, monospace" font-size="11.5">api.cerebras.ai/v1 · Pay-Per-Token</text>
+          <text x="48" y="166" fill="#6EE7B7" font-family="Inter, sans-serif" font-size="12.5" font-weight="600">Demos · Startups · Instant Dev Velocity</text>
+
+          <line x1="414" y1="122" x2="620" y2="122" stroke="#38BDF8" stroke-width="3.5" class="flow-fast"/>
+          <polygon points="620,114 634,122 620,130" fill="#38BDF8"/>
+          <rect x="454" y="92" width="132" height="24" rx="12" fill="rgba(56,189,248,0.2)" stroke="#38BDF8"/>
+          <text x="520" y="108" text-anchor="middle" fill="#E0F2FE" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">ZERO REWRITE</text>
+
+          <rect x="638" y="54" width="380" height="136" rx="14" fill="rgba(56,189,248,0.12)" stroke="#38BDF8" stroke-width="1.8"/>
+          <text x="662" y="84" fill="#7DD3FC" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">ENTERPRISE BONUS · AIR-GAPPED</text>
+          <text x="662" y="114" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="22" font-weight="700">🏢 On-Prem Cerebras CS-3</text>
+          <text x="662" y="140" fill="#CBD5E1" font-family="JetBrains Mono, monospace" font-size="11.5">Zero Egress · Replaces Multi-GPU Racks</text>
+          <text x="662" y="166" fill="#7DD3FC" font-family="Inter, sans-serif" font-size="12.5" font-weight="600">FinTech · Healthcare · Defense Scale</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 12: VISUAL FINALE ==================== -->
+  <section class="slide" data-part="cerebras" data-title="Takeaway & Next Steps" data-notes="Strong close: ForgeAI gives developers a structured, auditable 13-agent team; Cerebras makes that team run in real time. Propose a 3-step adoption path starting with a benchmark sprint on an existing ForgeAI demo app like pc-builder.">
+    <div class="slide-body stagger" style="align-items:center;text-align:center;gap:22px;">
+      <div>
+        <div class="eyebrow"><span class="dot"></span> ForgeAI × Cerebras</div>
+        <h2 class="slide-h2" style="font-size:clamp(30px,4vw,52px);line-height:1.06;">
+          Batch Pipeline → <span class="grad-fire">Real-Time Team</span>
+        </h2>
+      </div>
+
+      <div class="grid-3" style="max-width:1020px;">
+        <div class="panel panel-fire" style="align-items:center;padding:22px 18px;gap:8px;">
+          <div style="font-size:32px;">⚡</div>
+          <div class="big-num grad-fire" style="font-size:30px;">~5×–7×</div>
+          <div class="card-h">Faster Sprints</div>
+          <div class="card-sub">13 agents + 15 aux lanes in flow</div>
+        </div>
+        <div class="panel panel-green" style="align-items:center;padding:22px 18px;gap:8px;">
+          <div style="font-size:32px;">🛡️</div>
+          <div class="big-num grad-green" style="font-size:30px;">Higher Bar</div>
+          <div class="card-h">Better Code</div>
+          <div class="card-sub">/moa · Cross-family · Self-heal</div>
+        </div>
+        <div class="panel panel-cool" style="align-items:center;padding:22px 18px;gap:8px;">
+          <div style="font-size:32px;">🔌</div>
+          <div class="big-num grad-cool" style="font-size:30px;">Drop-In</div>
+          <div class="card-h">Cloud → CS-3</div>
+          <div class="card-sub">OpenAI API · Headroom ready</div>
+        </div>
+      </div>
+
+      <svg viewBox="0 0 1020 96" width="100%" style="max-width:1020px;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="3-Step Adoption Path">
+        <polygon points="8,12 316,12 340,48 316,84 8,84" fill="rgba(255,107,53,0.16)" stroke="#FF6B35" stroke-width="1.6"/>
+        <text x="34" y="42" fill="#FF9A52" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">STEP 01</text>
+        <text x="34" y="64" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="16" font-weight="700">Benchmark Demo Sprint</text>
+
+        <polygon points="348,12 656,12 680,48 656,84 348,84 372,48" fill="rgba(16,185,129,0.14)" stroke="#10B981" stroke-width="1.6"/>
+        <text x="394" y="42" fill="#6EE7B7" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">STEP 02</text>
+        <text x="394" y="64" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="16" font-weight="700">Activate Hybrid Routing</text>
+
+        <polygon points="688,12 996,12 1012,48 996,84 688,84 712,48" fill="rgba(56,189,248,0.14)" stroke="#38BDF8" stroke-width="1.6"/>
+        <text x="734" y="42" fill="#7DD3FC" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">STEP 03</text>
+        <text x="734" y="64" fill="#FFF" font-family="Space Grotesk, sans-serif" font-size="16" font-weight="700">Demo Live /moa + "Why"</text>
+      </svg>
+    </div>
+  </section>
+
+</div><!-- /.slide-deck -->
+
+<!-- Speaker Notes Drawer -->
+<div class="notes-drawer interactive-zone" id="notesDrawer">
+  <div class="notes-head">
+    <span>Speaker Notes · Slide <span id="notesSlideNum">1</span></span>
+    <button class="tool-btn" onclick="toggleNotes()" style="padding:2px 8px;">Close [N]</button>
+  </div>
+  <div class="notes-body" id="notesBody"></div>
+</div>
+
+<!-- Overview Modal -->
+<div class="overview-modal interactive-zone" id="overviewModal">
+  <div style="display:flex;justify-content:space-between;align-items:center;width:min(1060px,94vw);">
+    <div>
+      <div class="eyebrow" style="margin-bottom:4px;"><span class="dot"></span> Navigator</div>
+      <h3 style="font-size:22px;">Part 1: ForgeAI (1–3) · Part 2: Cerebras Impact (4–12)</h3>
+    </div>
+    <button class="tool-btn" onclick="toggleOverview()">Close [G]</button>
+  </div>
+  <div class="overview-grid" id="overviewGrid"></div>
+</div>
+
+<!-- Navigation -->
+<div class="nav-controls interactive-zone">
+  <button class="nav-btn" onclick="prevSlide()" aria-label="Previous slide">←</button>
+  <div class="nav-dots" id="navDots"></div>
+  <span class="slide-counter"><span id="current">1</span> / <span id="total">12</span></span>
+  <button class="nav-btn" onclick="nextSlide()" aria-label="Next slide">→</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const total = slides.length;
+  let current = 1;
+  let notesOpen = false;
+  let overviewOpen = false;
+  let chartsInitialized = false;
+  let sprintChartInstance = null;
+
+  document.getElementById('total').textContent = total;
+
+  const navDotsEl = document.getElementById('navDots');
+  const overviewGridEl = document.getElementById('overviewGrid');
+  slides.forEach((slide, idx) => {
+    const n = idx + 1;
+    const isForge = slide.dataset.part === 'forge';
+
+    // Add visual divider between Part 1 (Slides 1-3) and Part 2 (Slides 4-12)
+    if (n === 4) {
+      const sep = document.createElement('span');
+      sep.className = 'nav-sep';
+      navDotsEl.appendChild(sep);
+    }
+
+    const dot = document.createElement('button');
+    dot.className = `nav-dot ${isForge ? 'forge-dot' : 'cerebras-dot'}` + (n === 1 ? ' active' : '');
+    dot.setAttribute('aria-label', `Slide ${n}`);
+    dot.onclick = () => showSlide(n);
+    navDotsEl.appendChild(dot);
+
+    const item = document.createElement('button');
+    item.className = `overview-item ${isForge ? 'part-forge' : 'part-cerebras'}` + (n === 1 ? ' current' : '');
+    item.innerHTML = `<div class="overview-num">${isForge ? 'FORGEAI' : 'CEREBRAS'} · ${String(n).padStart(2, '0')}</div><div class="overview-title">${slide.dataset.title || 'Slide ' + n}</div>`;
+    item.onclick = () => { showSlide(n); toggleOverview(false); };
+    overviewGridEl.appendChild(item);
+  });
+
+  function showSlide(n) {
+    if (n < 1) n = 1;
+    if (n > total) n = total;
+    current = n;
+
+    const activeSlide = slides[n - 1];
+    slides.forEach((s, i) => s.classList.toggle('active', i === n - 1));
+    document.querySelectorAll('.nav-dot').forEach((d, i) => d.classList.toggle('active', i === n - 1));
+    document.querySelectorAll('.overview-item').forEach((o, i) => o.classList.toggle('current', i === n - 1));
+
+    const bar = document.getElementById('progressBar');
+    bar.style.width = ((n / total) * 100) + '%';
+    bar.classList.toggle('cerebras-act', activeSlide.dataset.part !== 'forge');
+
+    document.getElementById('current').textContent = n;
+    document.getElementById('notesSlideNum').textContent = n;
+    document.getElementById('notesBody').textContent = activeSlide.dataset.notes || '';
+
+    if (n === 10 && !chartsInitialized) initCharts();
+  }
+
+  function nextSlide() { showSlide(current + 1); }
+  function prevSlide() { showSlide(current - 1); }
+
+  function toggleNotes(force) {
+    notesOpen = typeof force === 'boolean' ? force : !notesOpen;
+    document.getElementById('notesDrawer').classList.toggle('open', notesOpen);
+    document.getElementById('notesBtn').classList.toggle('active', notesOpen);
+  }
+  function toggleOverview(force) {
+    overviewOpen = typeof force === 'boolean' ? force : !overviewOpen;
+    document.getElementById('overviewModal').classList.toggle('open', overviewOpen);
+    document.getElementById('gridBtn').classList.toggle('active', overviewOpen);
+  }
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    else document.exitFullscreen?.().catch(() => {});
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { toggleOverview(false); toggleNotes(false); return; }
+    if (e.key === 'g' || e.key === 'G') { e.preventDefault(); toggleOverview(); return; }
+    if (e.key === 'n' || e.key === 'N') { e.preventDefault(); toggleNotes(); return; }
+    if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFullscreen(); return; }
+    if (overviewOpen) return;
+
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); nextSlide(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prevSlide(); }
+    else if (e.key >= '1' && e.key <= '9') showSlide(parseInt(e.key, 10));
+    else if (e.key === '0') showSlide(10);
+    else if (e.key === '-') showSlide(11);
+    else if (e.key === '=') showSlide(12);
+  });
+
+  document.getElementById('slideDeck').addEventListener('click', (e) => {
+    if (e.target.closest('.interactive-zone, button, a, canvas')) return;
+    if (overviewOpen) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (e.clientX - rect.left < rect.width * 0.22) prevSlide();
+    else nextSlide();
+  });
+
+  // Slide 7 interactive filter
+  document.getElementById('rosterFilter').addEventListener('click', (e) => {
+    const btn = e.target.closest('.filter-pill');
+    if (!btn) return;
+    const filter = btn.dataset.filter;
+    document.querySelectorAll('#rosterFilter .filter-pill').forEach(p => p.classList.toggle('active', p === btn));
+    document.querySelectorAll('#rosterGrid .node-card').forEach(card => {
+      const match = filter === 'all' || card.dataset.tier === filter;
+      card.classList.toggle('dimmed', !match);
+    });
+  });
+
+  // Slide 10 interactive sprint toggle
+  const sprintProfiles = {
+    standard: {
+      header: '5.3× Sprint Wall-Clock',
+      title: '5-Gate Sprint Time (Min)',
+      badge: '16.5m → 3.1m',
+      decode: [14.0, 2.3, 0.6],
+      local: [2.5, 2.5, 2.5],
+      footnote: 'Published WSE-3/H100 benchmarks; sprint modeled at 75K tokens + 2.5m fixed local builds/tests (Amdahl’s Law).'
+    },
+    selfheal: {
+      header: '7.1× Sprint Wall-Clock',
+      title: 'Self-Heal + /moa Sprint (Min)',
+      badge: '31.2m → 4.4m',
+      decode: [28.0, 4.6, 1.2],
+      local: [3.2, 3.2, 3.2],
+      footnote: 'Modeled at 150K tokens (5–10 test-fix loops + /moa) + 3.2m local builds/tests (Amdahl’s Law).'
+    }
+  };
+
+  function renderOfflineFallback(canvasId, items, unit) {
+    const target = document.getElementById(canvasId);
+    const wrap = target ? target.parentElement : document.querySelector(`[data-fallback-for="${canvasId}"]`);
+    if (!wrap) return;
+    wrap.dataset.fallbackFor = canvasId;
+    const maxVal = Math.max(...items.map(i => i.val));
+    wrap.innerHTML = `<div style="display:flex;flex-direction:column;justify-content:center;gap:16px;height:100%;padding:8px 4px;">` +
+      items.map(i => `
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:6px;">
+            <span style="color:#E2E8F0;font-weight:600;">${i.label}</span>
+            <span style="font-family:var(--font-mono);color:${i.color};font-weight:700;">${i.val} ${unit}</span>
+          </div>
+          <div style="height:16px;background:rgba(255,255,255,0.06);border-radius:8px;overflow:hidden;">
+            <div style="height:100%;width:${Math.max(4, (i.val / maxVal) * 100)}%;background:${i.color};border-radius:8px;"></div>
+          </div>
+        </div>
+      `).join('') + `</div>`;
+  }
+
+  document.getElementById('sprintToggle').addEventListener('click', (e) => {
+    const btn = e.target.closest('.sim-btn');
+    if (!btn) return;
+    const cfg = sprintProfiles[btn.dataset.mode];
+    document.querySelectorAll('#sprintToggle .sim-btn').forEach(b => b.classList.toggle('active', b === btn));
+    document.getElementById('headerSpeedup').textContent = cfg.header;
+    document.getElementById('sprintChartTitle').textContent = cfg.title;
+    document.getElementById('sprintSpeedupBadge').textContent = cfg.badge;
+    document.getElementById('sprintFootnote').textContent = cfg.footnote;
+    if (sprintChartInstance) {
+      sprintChartInstance.data.datasets[0].data = cfg.decode;
+      sprintChartInstance.data.datasets[1].data = cfg.local;
+      sprintChartInstance.update();
+    } else if (typeof Chart === 'undefined') {
+      renderOfflineFallback('sprintChart', [
+        { label: 'GPU Cloud API', val: +(cfg.decode[0] + cfg.local[0]).toFixed(1), color: '#F43F5E' },
+        { label: 'Dedicated H100', val: +(cfg.decode[1] + cfg.local[1]).toFixed(1), color: '#38BDF8' },
+        { label: 'Cerebras Hybrid', val: +(cfg.decode[2] + cfg.local[2]).toFixed(1), color: '#FF6B35' }
+      ], 'min');
+    }
+  });
+
+  function initCharts() {
+    chartsInitialized = true;
+    if (typeof Chart === 'undefined') {
+      renderOfflineFallback('tpsChart', [
+        { label: 'GPU Cloud API', val: 90, color: '#64748B' },
+        { label: 'H100 vLLM (Batch=1)', val: 550, color: '#38BDF8' },
+        { label: 'Cerebras WSE-3', val: 2500, color: '#FF6B35' }
+      ], 'tok/s');
+      renderOfflineFallback('sprintChart', [
+        { label: 'GPU Cloud API', val: 16.5, color: '#F43F5E' },
+        { label: 'Dedicated H100', val: 4.8, color: '#38BDF8' },
+        { label: 'Cerebras Hybrid', val: 3.1, color: '#FF6B35' }
+      ], 'min');
+      return;
+    }
+
+    Chart.defaults.color = '#9CA8BC';
+    Chart.defaults.font.family = "'Inter', sans-serif";
+    if (document.body.classList.contains('export-mode')) {
+      Chart.defaults.animation = false;
+    }
+
+    new Chart(document.getElementById('tpsChart'), {
+      type: 'bar',
+      data: {
+        labels: ['GPU Cloud API', 'H100 vLLM (B=1)', 'Cerebras WSE-3'],
+        datasets: [{
+          data: [90, 550, 2500],
+          backgroundColor: ['rgba(100,116,139,0.75)', 'rgba(56,189,248,0.8)', 'rgba(255,107,53,0.94)'],
+          borderColor: ['#94A3B8', '#38BDF8', '#FF9A52'],
+          borderWidth: 1.5,
+          borderRadius: 10,
+          barThickness: 36
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: (ctx) => ` ~${ctx.raw.toLocaleString()} tok/s` } }
+        },
+        scales: {
+          x: { grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#94A3B8', font: { family: "'JetBrains Mono', monospace", size: 11 } } },
+          y: { grid: { display: false }, ticks: { color: '#F8FAFC', font: { size: 12, weight: '600' } } }
+        }
+      }
+    });
+
+    const m = sprintProfiles.standard;
+    sprintChartInstance = new Chart(document.getElementById('sprintChart'), {
+      type: 'bar',
+      data: {
+        labels: ['GPU Cloud API', 'Dedicated H100', 'Cerebras Hybrid'],
+        datasets: [
+          {
+            label: 'LLM Decode (min)',
+            data: [...m.decode],
+            backgroundColor: ['rgba(244,63,94,0.86)', 'rgba(56,189,248,0.82)', 'rgba(255,107,53,0.95)'],
+            borderRadius: 8,
+            barThickness: 48
+          },
+          {
+            label: 'Local Build & Tests (min)',
+            data: [...m.local],
+            backgroundColor: 'rgba(148,163,184,0.38)',
+            borderRadius: 8,
+            barThickness: 48
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom', labels: { color: '#CBD5E1', boxWidth: 12, font: { size: 11 } } },
+          tooltip: { callbacks: { label: (ctx) => ` ${ctx.dataset.label}: ${ctx.raw} min` } }
+        },
+        scales: {
+          x: { stacked: true, grid: { display: false }, ticks: { color: '#F8FAFC', font: { size: 12, weight: '600' } } },
+          y: { stacked: true, grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#94A3B8', font: { family: "'JetBrains Mono', monospace", size: 11 }, callback: (v) => v + 'm' } }
+        }
+      }
+    });
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('export') === '1') {
+    document.body.classList.add('export-mode');
+  }
+  const initialSlide = parseInt(params.get('slide') || '1', 10);
+  showSlide(Number.isFinite(initialSlide) ? initialSlide : 1);
+</script>
+</body>
+</html>

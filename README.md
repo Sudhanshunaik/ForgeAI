@@ -8,7 +8,7 @@
   <img src="apps/studio/public/dots/frontend.webp" width="52" alt="Frontend Engineer" />
 </p>
 
-<h1>ForgeAI</h1>
+<h1>Raptor AI</h1>
 
 <p><strong>A local-first Engineering Agent OS — 13 specialized autonomous agents, Human-in-the-Loop Phase Gates 0–5, a searchable "Why?" Decision Journal, and a 6-section Command Studio running on your own machine.</strong></p>
 
@@ -21,12 +21,12 @@
 </p>
 
 <p>
-  <a href="#forgeai-studio">Studio UI</a> &middot;
+  <a href="#raptor-ai-studio">Studio UI</a> &middot;
   <a href="#the-13-agent-fleet">13-Agent Fleet</a> &middot;
   <a href="#phase-gates--why-engine">Phase Gates &amp; Why Engine</a> &middot;
   <a href="#architecture">Architecture</a> &middot;
   <a href="#quickstart">Quickstart</a> &middot;
-  <a href="#built-with-forgeai">Showcase Apps</a>
+  <a href="#built-with-raptor-ai">Showcase Apps</a>
 </p>
 
 </div>
@@ -35,15 +35,15 @@
 
 ## Overview
 
-**ForgeAI** turns your workstation into a disciplined, locally hosted software engineering organization. Instead of one monolithic chat assistant juggling architecture, migrations, UI, and security in a single tangled context, ForgeAI orchestrates **13 domain-scoped agents** — each with its own `SOUL.md` boundary contract, per-agent model assignment, IAM policy, and isolated Git worktree.
+**Raptor AI** turns your workstation into a disciplined, locally hosted software engineering organization. Instead of one monolithic chat assistant juggling architecture, migrations, UI, and security in a single tangled context, Raptor AI orchestrates **13 domain-scoped agents** — each with its own `SOUL.md` boundary contract, per-agent model assignment, IAM policy, and isolated Git worktree.
 
-You stay in the **Engineering Manager** seat: approving or requesting changes at explicit **Phase Gates (0–5)**, inspecting architectural trade-offs through the **"Why?" Decision Journal**, opening focused **Side Chats** with any specialist when you want a deep dive, and managing repos, plugins, skills, MCP servers, and scheduled automations from **ForgeAI Studio**.
+You stay in the **Engineering Manager** seat: approving or requesting changes at explicit **Phase Gates (0–5)**, inspecting architectural trade-offs through the **"Why?" Decision Journal**, opening focused **Side Chats** with any specialist when you want a deep dive, and managing repos, plugins, skills, MCP servers, and scheduled automations from **Raptor AI Studio**.
 
 ---
 
 ## Core Principles
 
-| Principle | How ForgeAI Enforces It |
+| Principle | How Raptor AI Enforces It |
 |---|---|
 | **Local-First Sovereignty** | Agent runtimes, SQLite session state, Git worktrees, Decision YAML records, and optional local LLMs live on your machine with zero mandatory cloud dependency. |
 | **Strict Domain Separation** | 13 agents own crisp slices of the SDLC (`architect`, `database`, `backend`, `frontend`, `reviewer`, `security`, `qa`, `devops`, `docs`, `performance`, `researcher`) coordinated by `manager` and `tech_lead`. |
@@ -53,7 +53,7 @@ You stay in the **Engineering Manager** seat: approving or requesting changes at
 
 ---
 
-## ForgeAI Studio
+## Raptor AI Studio
 
 [`apps/studio/`](apps/studio/) is a **Luminous Porcelain Dark** (`#0c0b0d` obsidian, warm apricot `#ef9a63`) Engineering Agent OS with a collapsible left icon rail (`56px` collapsed / `220px` expanded, auto-collapsing during 50/50 split sessions) and a global Project/Repository switcher in the top bar.
 
@@ -74,7 +74,7 @@ You stay in the **Engineering Manager** seat: approving or requesting changes at
 graph LR
     Human["Human Engineer"]
 
-    subgraph Studio["ForgeAI Studio (React 19 + Vite 8 · :5174)"]
+    subgraph Studio["Raptor AI Studio (React 19 + Vite 8 · :5174)"]
         Rail["Collapsible Left Rail<br/>Chats · Agents · Projects<br/>Plugins · Automations · Settings"]
         Chat["Manager Sprints &<br/>Specialist Side Chats"]
         Inspector["Right Inspector<br/>Gates · Decisions · Swarm · Kanban"]
@@ -111,7 +111,7 @@ A detailed editable system diagram is also included at [`hermes-agent-architectu
 
 ## The 13-Agent Fleet
 
-Every agent is defined under [`agent-profiles/`](agent-profiles/) with isolated state, tailored `SOUL.md` rules, and a signature **Cozy Plush Dot** identity in ForgeAI Studio:
+Every agent is defined under [`agent-profiles/`](agent-profiles/) with isolated state, tailored `SOUL.md` rules, and a signature **Cozy Plush Dot** identity in Raptor AI Studio:
 
 | Avatar | # | Profile ID | Role | Gate Ownership | Responsibility |
 |---|---|---|---|---|---|
@@ -164,8 +164,8 @@ hermes kanban link <backend_card_id> <frontend_card_id>
 ### 1. Clone & Install
 
 ```bash
-git clone https://github.com/Sudhanshunaik/ForgeAI.git
-cd ForgeAI
+git clone https://github.com/Sudhanshunaik/Raptor-AI.git
+cd Raptor-AI
 
 # Install Python backend
 uv sync
@@ -185,13 +185,13 @@ for role in manager tech_lead backend frontend reviewer architect security qa de
 done
 ```
 
-### 3. Launch Backend + ForgeAI Studio
+### 3. Launch Backend + Raptor AI Studio
 
 ```bash
 # Terminal 1 — Start the local Hermes FastAPI & WebSocket server (127.0.0.1:9119)
 hermes web --no-open
 
-# Terminal 2 — Launch ForgeAI Studio (http://localhost:5174, auto-proxies /api and /api/ws)
+# Terminal 2 — Launch Raptor AI Studio (http://localhost:5174, auto-proxies /api and /api/ws)
 cd apps/studio && npm run dev
 ```
 
@@ -201,9 +201,9 @@ Open **http://localhost:5174** in your browser. Use **Settings → Models & Loca
 
 ---
 
-## Built with ForgeAI
+## Built with Raptor AI
 
-End-to-end applications designed, implemented, and verified using ForgeAI's multi-agent workflow live under [`demo-apps/`](demo-apps/):
+End-to-end applications designed, implemented, and verified using Raptor AI's multi-agent workflow live under [`demo-apps/`](demo-apps/):
 
 | Application | Stack | Highlights |
 |---|---|---|
@@ -224,9 +224,9 @@ End-to-end applications designed, implemented, and verified using ForgeAI's mult
 ## Repository Structure
 
 ```text
-ForgeAI/
+Raptor-AI/
 ├── apps/
-│   ├── studio/                    # ForgeAI Studio — 6-section local-first Engineering Agent OS
+│   ├── studio/                    # Raptor AI Studio — 6-section local-first Engineering Agent OS
 │   │   ├── public/dots/           # 13 Style B Cozy Plush Dot avatars (.webp)
 │   │   └── src/
 │   │       ├── components/        # TopBar, LeftNavRail, ManagerChat, RightCanvas, AgentPeekModal
@@ -246,7 +246,7 @@ ForgeAI/
 │   └── decision_journal.py        # DECISION-XXX.yaml journal & Hindsight/local recall
 ├── plugins/ & skills/             # Built-in Kanban, browser, memory, and reusable SKILL.md packs
 ├── web/                           # Legacy Hermes admin dashboard (preserved intact)
-├── demo-apps/                     # 11 showcase applications built with ForgeAI
+├── demo-apps/                     # 11 showcase applications built with Raptor AI
 └── tests/                         # Python pytest suites (including test_forge_gates & test_forge_router)
 ```
 
@@ -255,14 +255,14 @@ ForgeAI/
 ## Testing & Verification
 
 ```bash
-# ForgeAI Studio — TypeScript check, Vitest unit/regression/E2E suite, ESLint, and production build
+# Raptor AI Studio — TypeScript check, Vitest unit/regression/E2E suite, ESLint, and production build
 cd apps/studio
 npm run typecheck
 npm run test
 npm run lint
 npm run build
 
-# ForgeAI Python API — Phase Gates & /api/forge/* router tests
+# Raptor AI Python API — Phase Gates & /api/forge/* router tests
 cd ..
 uv run pytest tests/hermes_cli/test_forge_gates.py tests/hermes_cli/test_forge_router.py -v
 ```
@@ -273,7 +273,7 @@ uv run pytest tests/hermes_cli/test_forge_gates.py tests/hermes_cli/test_forge_r
 
 | Layer | Technologies |
 |---|---|
-| **ForgeAI Studio UI** | React 19, Vite 8, TypeScript 6, Tailwind CSS v4, `motion`, `lucide-react`, Vitest |
+| **Raptor AI Studio UI** | React 19, Vite 8, TypeScript 6, Tailwind CSS v4, `motion`, `lucide-react`, Vitest |
 | **Backend &amp; Gateway** | Python 3.11+, FastAPI, Pydantic v2, JSON-RPC WebSockets (`/api/ws`), SQLite |
 | **Agent Infrastructure** | Hermes Core Engine, 13 `SOUL.md` Profiles, Per-Agent IAM, Git Worktrees, Kanban Plugin |
 | **Memory &amp; Efficiency** | Decision Journal (`YAML`), Hindsight Semantic Recall, Headroom Context Compression Proxy |
